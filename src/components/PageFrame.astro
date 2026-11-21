@@ -30,6 +30,18 @@ import Floral from "./Floral.astro";
     </div>
   </nav>
   <div class="main-frame"><slot /></div>
+  <button
+    type="button"
+    id="hananiwa-back-to-top"
+    class="back-to-top-btn print:hidden"
+    aria-label="回到顶部"
+    title="回到顶部"
+    hidden
+  >
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m18 15-6-6-6 6" />
+    </svg>
+  </button>
 </div>
 
 <style>
@@ -308,8 +320,57 @@ import Floral from "./Floral.astro";
       pointer-events: none;
     }
 
+    .back-to-top-btn {
+      position: fixed;
+      right: 1.35rem;
+      bottom: 1.5rem;
+      z-index: 1050;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+      border: 1px solid color-mix(in srgb, var(--sl-color-accent) 32%, var(--sl-color-gray-5));
+      background: color-mix(in srgb, var(--sl-color-bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--sl-color-gray-2);
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--sl-color-accent) 14%, rgba(0, 0, 0, 0.14));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .back-to-top-btn[hidden] {
+      display: none !important;
+    }
+
+    .back-to-top-btn.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .back-to-top-btn:hover {
+      border-color: var(--sl-color-accent);
+      color: var(--sl-color-accent-high);
+      background: color-mix(in srgb, var(--sl-color-accent) 12%, var(--sl-color-bg));
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 49.999rem) {
+      .back-to-top-btn {
+        right: 0.95rem;
+        bottom: 1.15rem;
+        width: 2.3rem;
+        height: 2.3rem;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .reading-progress {
+      .reading-progress,
+      .back-to-top-btn {
         transition: none;
       }
     }
@@ -322,6 +383,84 @@ import Floral from "./Floral.astro";
   import { bindFloralVines } from "../utils/floral-vine";
 
   const TOC_VINE_OPTS = JSON.stringify({ items: ":scope > li", vineX: 8 });
+  let uiController: AbortController | undefined;
+
+  function initGlobalShortcutsAndBackToTop() {
+    uiController?.abort();
+    uiController = new AbortController();
+    const { signal } = uiController;
+
+    const backToTopBtn = document.getElementById("hananiwa-back-to-top") as HTMLButtonElement | null;
+    if (backToTopBtn) {
+      let frame = 0;
+      const syncBackToTop = () => {
+        const threshold = Math.max(520, window.innerHeight * 1.1);
+        const visible = window.scrollY > threshold;
+        backToTopBtn.hidden = !visible;
+        backToTopBtn.classList.toggle("is-visible", visible);
+      };
+      syncBackToTop();
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (frame) return;
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            syncBackToTop();
+          });
+        },
+        { passive: true, signal }
+      );
+      backToTopBtn.addEventListener(
+        "click",
+        () => {
+          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        },
+        { signal }
+      );
+      signal.addEventListener(
+        "abort",
+        () => {
+          if (frame) cancelAnimationFrame(frame);
+        },
+        { once: true }
+      );
+    }
+
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          event.key !== "/" ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          event.shiftKey ||
+          document.body.hasAttribute("data-drawer-open") ||
+          document.body.hasAttribute("data-bangumi-modal-open") ||
+          document.querySelector("dialog[open]")
+        ) {
+          return;
+        }
+        const target = event.target;
+        const isEditable =
+          target instanceof HTMLElement &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable);
+        if (isEditable) return;
+
+        const searchBtn = document.querySelector<HTMLButtonElement>("site-search button[data-open-modal]");
+        if (searchBtn) {
+          event.preventDefault();
+          searchBtn.click();
+        }
+      },
+      { signal }
+    );
+  }
 
   function initPageInteractions() {
     document.querySelectorAll("starlight-toc nav > ul").forEach((ul) => {
@@ -332,7 +471,12 @@ import Floral from "./Floral.astro";
     initDrawer();
     initArticleReading();
     bindFloralVines();
+    initGlobalShortcutsAndBackToTop();
   }
 
+  document.addEventListener("astro:before-swap", () => {
+    uiController?.abort();
+    uiController = undefined;
+  });
   document.addEventListener("astro:page-load", initPageInteractions);
 </script>

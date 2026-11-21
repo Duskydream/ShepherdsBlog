@@ -133,6 +133,17 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
                   </div>
                 </div>
 
+                <span class="bangumi-filterbar-divider" aria-hidden="true"></span>
+
+                <div class="bangumi-filterbar-group bangumi-filterbar-group-sort">
+                  <span class="bangumi-filterbar-label">排序</span>
+                  <div class="bangumi-filterbar-options">
+                    <button type="button" data-sort="date" class="bangumi-sort-pill is-active">最新标记</button>
+                    <button type="button" data-sort="rate" class="bangumi-sort-pill">个人高分</button>
+                    <button type="button" data-sort="bgm" class="bangumi-sort-pill">BGM 高分</button>
+                  </div>
+                </div>
+
                 <div class="bangumi-filterbar-group bangumi-filterbar-group-toggle">
                   <button type="button" id="bangumi-reviewed-toggle" class="bangumi-toggle-chip" aria-pressed="false">
                     <span class="bangumi-toggle-dot" aria-hidden="true"></span>
@@ -225,11 +236,21 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     const state = {
       mediaType: 'anime',
       status: 'watched',
+      sortBy: 'date',
       onlyReviewed: false,
       data: { watching: [], wish: [], watched: [], timeline: [] },
       activeId: null,
+      pendingSubjectId: null,
       isFetching: false,
       fetchAbortController: null,
+    };
+
+    const VALID_SORT = { date: true, rate: true, bgm: true };
+    const MEDIA_TYPE_BY_SUBJECT = {
+      [MEDIA_SUBJECT_TYPE.anime]: 'anime',
+      [MEDIA_SUBJECT_TYPE.game]: 'game',
+      [MEDIA_SUBJECT_TYPE.music]: 'music',
+      [MEDIA_SUBJECT_TYPE.book]: 'book',
     };
 
     const search = document.getElementById('bangumi-search');
@@ -253,6 +274,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     const modalEyebrow = document.getElementById('bangumi-modal-eyebrow-text');
     const mediaButtons = [...document.querySelectorAll('.bangumi-chip')];
     const statusButtons = [...document.querySelectorAll('.bangumi-pill')];
+    const sortButtons = [...document.querySelectorAll('.bangumi-sort-pill')];
     let searchTimer;
     let lastTrigger = null;
 
@@ -304,18 +326,29 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         const params = new URLSearchParams(window.location.search);
         const media = params.get('media');
         const status = params.get('status');
+        const sort = params.get('sort');
         const q = params.get('q');
         const reviewed = params.get('reviewed');
+        const subjectParam = params.get('subject');
         if (media && Object.prototype.hasOwnProperty.call(MEDIA_SUBJECT_TYPE, media)) {
           state.mediaType = media;
         }
         if (status && Object.prototype.hasOwnProperty.call(STATUS_LABEL, status)) {
           state.status = status;
         }
+        if (sort && Object.prototype.hasOwnProperty.call(VALID_SORT, sort)) {
+          state.sortBy = sort;
+        }
         if (typeof q === 'string' && q.trim()) {
           search.value = q.trim();
         }
         state.onlyReviewed = reviewed === '1';
+        if (subjectParam) {
+          const parsedSubject = Number(subjectParam);
+          if (Number.isInteger(parsedSubject) && parsedSubject > 0) {
+            state.pendingSubjectId = parsedSubject;
+          }
+        }
       } catch { /* ignore */ }
     }
 
@@ -328,12 +361,18 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         if (state.status !== 'watched') url.searchParams.set('status', state.status);
         else url.searchParams.delete('status');
 
+        if (state.sortBy !== 'date') url.searchParams.set('sort', state.sortBy);
+        else url.searchParams.delete('sort');
+
         const q = search.value.trim();
         if (q) url.searchParams.set('q', q);
         else url.searchParams.delete('q');
 
         if (state.onlyReviewed) url.searchParams.set('reviewed', '1');
         else url.searchParams.delete('reviewed');
+
+        if (state.activeId != null) url.searchParams.set('subject', String(state.activeId));
+        else url.searchParams.delete('subject');
 
         const nextUrl = url.pathname + url.search + url.hash;
         const currUrl = window.location.pathname + window.location.search + window.location.hash;
@@ -571,7 +610,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       const typeFilter = MEDIA_SUBJECT_TYPE[state.mediaType];
       const keyword = search.value.toLowerCase().trim();
 
-      return source
+      const filtered = source
         .filter(item => item.subject?.type === typeFilter)
         .filter((item) => {
           if (state.onlyReviewed && !decodeHtmlEntities(item.comment || '').trim()) {
@@ -582,6 +621,22 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
           const orig = decodeHtmlEntities(item.subject?.name || '').toLowerCase();
           return cn.includes(keyword) || orig.includes(keyword);
         });
+
+      if (state.sortBy === 'rate') {
+        return [...filtered].sort((a, b) => {
+          const rateDiff = Number(b.rate || 0) - Number(a.rate || 0);
+          if (rateDiff !== 0) return rateDiff;
+          return Number(b.subject?.score || 0) - Number(a.subject?.score || 0);
+        });
+      }
+      if (state.sortBy === 'bgm') {
+        return [...filtered].sort((a, b) => {
+          const scoreDiff = Number(b.subject?.score || 0) - Number(a.subject?.score || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return Number(b.rate || 0) - Number(a.rate || 0);
+        });
+      }
+      return filtered;
     }
 
     function updateResultsMeta(total) {
@@ -777,6 +832,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         lastTrigger = trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
       }
       state.activeId = id;
+      writeQueryState();
       modal.hidden = false;
       modal.removeAttribute('aria-hidden');
       document.body.setAttribute('data-bangumi-modal-open', 'true');
@@ -797,13 +853,16 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       }
     }
 
-    function closeDetailModal(restoreFocus = true) {
+    function closeDetailModal(restoreFocus = true, syncUrl = true) {
       if (!modal || modal.hidden) {
+        const hadActive = state.activeId != null;
         state.activeId = null;
         document.body.removeAttribute('data-bangumi-modal-open');
+        if (syncUrl && hadActive) writeQueryState();
         return;
       }
       state.activeId = null;
+      if (syncUrl) writeQueryState();
       modal.classList.remove('is-open');
       modal.hidden = true;
       modal.setAttribute('aria-hidden', 'true');
@@ -845,10 +904,37 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       statusButtons.forEach((button) => {
         button.classList.toggle('is-active', button.dataset.status === state.status);
       });
+      sortButtons.forEach((button) => {
+        button.classList.toggle('is-active', button.dataset.sort === state.sortBy);
+      });
       updateFilterCounts();
     }
 
+    function resolvePendingSubject() {
+      if (state.pendingSubjectId == null || !hasBangumiItems(state.data)) return null;
+      const targetId = state.pendingSubjectId;
+      state.pendingSubjectId = null;
+      const statusesToSearch = [state.status, 'watched', 'watching', 'wish'].filter(
+        (s, i, arr) => arr.indexOf(s) === i
+      );
+      for (const statusKey of statusesToSearch) {
+        const hit = findItemInList(state.data[statusKey] || [], targetId);
+        if (!hit) continue;
+        const matchedMedia = MEDIA_TYPE_BY_SUBJECT[hit.item?.subject?.type];
+        if (matchedMedia) state.mediaType = matchedMedia;
+        state.status = statusKey;
+        if (state.onlyReviewed && !decodeHtmlEntities(hit.item?.comment || '').trim()) {
+          state.onlyReviewed = false;
+        }
+        search.value = '';
+        syncControls();
+        return targetId;
+      }
+      return null;
+    }
+
     function renderCollection() {
+      const autoOpenId = resolvePendingSubject();
       updateFilterCounts();
       gridArea.dataset.media = state.mediaType;
       const list = getFilteredList();
@@ -860,7 +946,10 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       }
 
       gridArea.innerHTML = list.map((item, index) => renderCard(item, index)).join('');
-      if (state.activeId != null && modal && !modal.hidden) {
+      if (autoOpenId != null) {
+        const trigger = gridArea.querySelector('[data-open-id="' + autoOpenId + '"]');
+        openDetailModal(autoOpenId, trigger instanceof HTMLElement ? trigger : undefined);
+      } else if (state.activeId != null && modal && !modal.hidden) {
         syncModalContent(state.activeId);
       }
     }
@@ -985,8 +1074,18 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       renderCollection();
     }
 
+    function setSort(sort) {
+      if (!Object.prototype.hasOwnProperty.call(VALID_SORT, sort)) return;
+      closeDetailModal(false);
+      state.sortBy = sort;
+      syncControls();
+      writeQueryState();
+      renderCollection();
+    }
+
     mediaButtons.forEach(button => button.addEventListener('click', () => setMediaType(button.dataset.media)));
     statusButtons.forEach(button => button.addEventListener('click', () => setStatus(button.dataset.status)));
+    sortButtons.forEach(button => button.addEventListener('click', () => setSort(button.dataset.sort)));
     reviewedToggle?.addEventListener('click', () => {
       if (reviewedToggle.disabled) return;
       closeDetailModal(false);
@@ -1071,7 +1170,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       clearTimeout(searchTimer);
       state.fetchAbortController?.abort();
       document.removeEventListener('keydown', onKeyDown);
-      closeDetailModal(false);
+      closeDetailModal(false, false);
       modal?.remove();
     }, { once: true });
     })();
@@ -1573,6 +1672,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
   .bangumi-chip,
   .bangumi-pill,
+  .bangumi-sort-pill,
   .bangumi-toggle-chip {
     appearance: none;
     display: inline-flex;
@@ -1593,6 +1693,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
   .bangumi-chip:hover,
   .bangumi-pill:hover,
+  .bangumi-sort-pill:hover,
   .bangumi-toggle-chip:not(:disabled):hover {
     border-color: color-mix(in srgb, var(--sl-color-accent) 48%, transparent);
     color: var(--bangumi-accent-ink);
@@ -1601,6 +1702,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
   .bangumi-chip.is-active,
   .bangumi-pill.is-active,
+  .bangumi-sort-pill.is-active,
   .bangumi-toggle-chip.is-active {
     background: var(--bangumi-accent-badge-bg);
     border-color: var(--sl-color-accent);
@@ -2335,6 +2437,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     .bangumi-timeline-item,
     .bangumi-chip,
     .bangumi-pill,
+    .bangumi-sort-pill,
     .bangumi-toggle-chip,
     .bangumi-message.is-pulse::before {
       animation: none !important;
@@ -2424,6 +2527,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     }
     .bangumi-chip,
     .bangumi-pill,
+    .bangumi-sort-pill,
     .bangumi-toggle-chip {
       padding: 0.25rem 0.6rem;
       font-size: 0.74rem;

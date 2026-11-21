@@ -363,8 +363,8 @@ body .sl-markdown-content blockquote::before {
   mask-size: contain;
   -webkit-mask-position: left top;
   mask-position: left top;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 50' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 38 C 22 14, 48 12, 76 22 C 92 27, 102 18, 106 10' opacity='0.75'/%3E%3Cpath d='M26 24 C 24 16, 31 10, 36 13 C 37 19, 31 24, 26 24 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M54 16 C 58 8, 66 10, 67 17 C 61 20, 55 20, 54 16 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M82 22 C 88 16, 96 20, 94 26 C 88 28, 83 26, 82 22 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cg transform='translate(16, 20) scale(0.85)'%3E%3Ccircle cx='0' cy='-5.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23000'/%3E%3C/g%3E%3Cpath d='M98 6 L100 9 L103 10 L100 11 L98 14 L96 11 L93 10 L96 9 Z' fill='%23000' fill-opacity='0.6'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 50' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 38 C 22 14, 48 12, 76 22 C 92 27, 102 18, 106 10' opacity='0.75'/%3E%3Cpath d='M26 24 C 24 16, 31 10, 36 13 C 37 19, 31 24, 26 24 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M54 16 C 58 8, 66 10, 67 17 C 61 20, 55 20, 54 16 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M82 22 C 88 16, 96 20, 94 26 C 88 28, 83 26, 82 22 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cg transform='translate(16, 20) scale(0.85)'%3E%3Ccircle cx='0' cy='-5.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23000'/%3E%3C/g%3E%3Cpath d='M98 6 L100 9 L103 10 L100 11 L98 14 L96 11 L93 10 L96 9 Z' fill='%23000' fill-opacity='0.6'/%3E%3C/svg%3E");
+  -webkit-mask-image: var(--floral-mask-quote-top);
+  mask-image: var(--floral-mask-quote-top);
   opacity: 0.55;
   pointer-events: none;
 }
@@ -384,8 +384,8 @@ body .sl-markdown-content blockquote::after {
   mask-size: contain;
   -webkit-mask-position: right bottom;
   mask-position: right bottom;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 50' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 38 C 22 14, 48 12, 76 22 C 92 27, 102 18, 106 10' opacity='0.75'/%3E%3Cpath d='M26 24 C 24 16, 31 10, 36 13 C 37 19, 31 24, 26 24 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M54 16 C 58 8, 66 10, 67 17 C 61 20, 55 20, 54 16 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cg transform='translate(16, 20) scale(0.85)'%3E%3Ccircle cx='0' cy='-5.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 50' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 38 C 22 14, 48 12, 76 22 C 92 27, 102 18, 106 10' opacity='0.75'/%3E%3Cpath d='M26 24 C 24 16, 31 10, 36 13 C 37 19, 31 24, 26 24 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cpath d='M54 16 C 58 8, 66 10, 67 17 C 61 20, 55 20, 54 16 Z' fill='%23000' fill-opacity='0.3'/%3E%3Cg transform='translate(16, 20) scale(0.85)'%3E%3Ccircle cx='0' cy='-5.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-3.2' cy='4.5' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='-5.2' cy='-1.7' r='3' fill='%23000' fill-opacity='0.45'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-image: var(--floral-mask-quote-bottom);
+  mask-image: var(--floral-mask-quote-bottom);
   opacity: 0.35;
   pointer-events: none;
 }
@@ -564,12 +564,6 @@ body .sl-markdown-content:not(:has(> .not-content)) > :not(pre):not(table):not(.
 /* 打开抽屉锁定滚动时保留滚动条空间，避免正文重新换行。 */
 html {
   scrollbar-gutter: stable;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
 }
 
 /* 与右侧目录统一断点；固定栏占位和锚点偏移使用同一组高度。 */

@@ -6,25 +6,137 @@ import config from 'virtual:starlight/user-config';
 import { Icon } from '@astrojs/starlight/components';
 import SiteFooter from './SiteFooter.astro';
 import Floral from './Floral.astro';
+import {
+	formatIsoDate,
+	getPostHref,
+	getSectionMeta,
+	getSortedPosts,
+	type DocsEntry,
+} from '../utils/content';
 
-const filePath = Astro.locals.starlightRoute.entry.filePath.replaceAll('\\', '/');
-const isSplash = Astro.locals.starlightRoute.entry.data.template === 'splash';
+const entry = Astro.locals.starlightRoute.entry;
+const filePath = entry.filePath.replaceAll('\\', '/');
+const isSplash = entry.data.template === 'splash';
 const showComments =
 	filePath.startsWith('src/content/docs/blog/') ||
 	filePath.startsWith('src/content/docs/log/') ||
 	filePath.startsWith('src/content/docs/coding-notes/');
+
+const SECTION_ARCHIVE: Record<string, { label: string; href: string }> = {
+	blog: { label: '散文', href: '/article' },
+	'coding-notes': { label: '笔记', href: '/notes' },
+	log: { label: '日常', href: '/log' },
+};
+
+let archiveInfo: { label: string; href: string } | undefined;
+let newerPost: DocsEntry | undefined;
+let olderPost: DocsEntry | undefined;
+let relatedPosts: { post: DocsEntry; sectionLabel: string }[] = [];
+
+if (showComments) {
+	const { sectionSlug } = getSectionMeta(entry.id);
+	archiveInfo = SECTION_ARCHIVE[sectionSlug];
+	const sectionPosts = await getSortedPosts(sectionSlug);
+	const currentIndex = sectionPosts.findIndex((item) => item.id === entry.id);
+	newerPost = currentIndex > 0 ? sectionPosts[currentIndex - 1] : undefined;
+	olderPost =
+		currentIndex >= 0 && currentIndex < sectionPosts.length - 1
+			? sectionPosts[currentIndex + 1]
+			: undefined;
+
+	const currentTags = new Set(entry.data.tags ?? []);
+	if (currentTags.size > 0) {
+		const excludedIds = new Set(
+			[entry.id, newerPost?.id, olderPost?.id].filter((id): id is string => Boolean(id))
+		);
+		const allPosts = await getSortedPosts();
+		relatedPosts = allPosts
+			.filter((item) => !excludedIds.has(item.id))
+			.map((item) => {
+				const shared = (item.data.tags ?? []).filter((tag: string) => currentTags.has(tag)).length;
+				return { item, shared };
+			})
+			.filter((pair) => pair.shared > 0)
+			.sort((a, b) => b.shared - a.shared)
+			.slice(0, 2)
+			.map(({ item }) => ({
+				post: item,
+				sectionLabel: getSectionMeta(item.id).sectionLabel,
+			}));
+	}
+}
 ---
 
 <footer class="sl-flex">
 	{
 		!isSplash && (
-			<div class="meta sl-flex">
-				<EditLink {...Astro.props} />
-				<LastUpdated {...Astro.props} />
-			</div>
-			<Pagination {...Astro.props} />
+			<>
+				<div class="meta sl-flex">
+					<EditLink {...Astro.props} />
+					<LastUpdated {...Astro.props} />
+				</div>
+				{!showComments && <Pagination {...Astro.props} />}
+			</>
 		)
 	}
+
+	{showComments && (newerPost || olderPost || relatedPosts.length > 0 || archiveInfo) && (
+		<nav class="article-continue-card hananiwa-surface" aria-label="延伸阅读">
+			<div class="article-continue-head">
+				<span class="article-continue-head-left">
+					<Floral variant="bloom" class="comments-title-floral" />
+					<span>延伸阅读 · Continue Reading</span>
+				</span>
+				{archiveInfo && (
+					<a href={archiveInfo.href} class="article-continue-archive">
+						返回{archiveInfo.label}归档 ↗
+					</a>
+				)}
+			</div>
+
+			{(newerPost || olderPost) && (
+				<div class="article-continue-siblings">
+					{newerPost ? (
+						<a href={getPostHref(newerPost)} class="article-continue-link is-prev">
+							<span class="continue-kicker">
+								← 上一篇（较新）{newerPost.data.date ? ` · ${formatIsoDate(newerPost.data.date)}` : ''}
+							</span>
+							<span class="continue-title">{newerPost.data.title}</span>
+						</a>
+					) : (
+						<div class="article-continue-placeholder" aria-hidden="true" />
+					)}
+					{olderPost ? (
+						<a href={getPostHref(olderPost)} class="article-continue-link is-next">
+							<span class="continue-kicker">
+								{olderPost.data.date ? `${formatIsoDate(olderPost.data.date)} · ` : ''}下一篇（较早） →
+							</span>
+							<span class="continue-title">{olderPost.data.title}</span>
+						</a>
+					) : (
+						<div class="article-continue-placeholder" aria-hidden="true" />
+					)}
+				</div>
+			)}
+
+			{relatedPosts.length > 0 && (
+				<div class="article-related">
+					<span class="article-related-label">同标签推荐</span>
+					<div class="article-related-list">
+						{relatedPosts.map(({ post, sectionLabel }) => (
+							<a href={getPostHref(post)} class="article-related-item">
+								<span class="article-related-section">{sectionLabel}</span>
+								<span class="article-related-title">{post.data.title}</span>
+								{post.data.date && (
+									<time datetime={formatIsoDate(post.data.date)}>{formatIsoDate(post.data.date)}</time>
+								)}
+							</a>
+						))}
+					</div>
+				</div>
+			)}
+		</nav>
+	)}
 
 	{showComments && (
 		<section class="comments-card hananiwa-surface" aria-label="文章评论">
@@ -33,7 +145,7 @@ const showComments =
 				<span>文章评论 · Comments</span>
 			</div>
 			<div class="giscus-container" data-giscus-lazy>
-				<div class="giscus-placeholder" role="status">Loading comments...</div>
+				<div class="giscus-placeholder" role="status">正在加载评论…</div>
 			</div>
 		</section>
 	)}
@@ -57,12 +169,17 @@ const showComments =
 <script>
 	let giscusObserver: IntersectionObserver | undefined;
 	let giscusThemeObserver: MutationObserver | undefined;
+	let giscusFallbackTimer: number | undefined;
 
 	function cleanupGiscus() {
 		giscusObserver?.disconnect();
 		giscusObserver = undefined;
 		giscusThemeObserver?.disconnect();
 		giscusThemeObserver = undefined;
+		if (giscusFallbackTimer) {
+			window.clearTimeout(giscusFallbackTimer);
+			giscusFallbackTimer = undefined;
+		}
 	}
 
 	function initGiscus() {
@@ -106,6 +223,21 @@ const showComments =
 			script.setAttribute('crossorigin', 'anonymous');
 			script.async = true;
 			container.appendChild(script);
+
+			giscusFallbackTimer = window.setTimeout(() => {
+				if (!container.isConnected) return;
+				const frame = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+				if (frame || container.querySelector('.giscus-fallback')) return;
+				const fallback = document.createElement('p');
+				fallback.className = 'giscus-fallback';
+				const link = document.createElement('a');
+				link.href = 'https://github.com/Duskydream/ShepherdsBlog/discussions';
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				link.textContent = '评论区加载较慢，可前往 GitHub Discussions 参与讨论 ↗';
+				fallback.appendChild(link);
+				container.appendChild(fallback);
+			}, 10000);
 		}
 
 		giscusThemeObserver = new MutationObserver(() => {
@@ -142,6 +274,7 @@ const showComments =
 		}
 
 		.meta,
+		.article-continue-card,
 		.comments-card,
 		footer :global(.pagination-links) {
 			width: 100%;
@@ -165,9 +298,169 @@ const showComments =
 			margin-inline-start: auto;
 		}
 
-		.comments-card {
-			margin-top: 2rem;
+		.article-continue-card {
+			margin-top: 1.75rem;
 			overflow: hidden;
+		}
+
+		.article-continue-head {
+			padding: 0.75rem 1rem;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem 1rem;
+			flex-wrap: wrap;
+			border-bottom: 1px solid var(--sl-color-gray-6);
+		}
+
+		.article-continue-head-left {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+			font-size: 0.85rem;
+			font-weight: 600;
+			color: var(--sl-color-white);
+		}
+
+		.article-continue-archive {
+			font-family: var(--sl-font-mono);
+			font-size: 0.72rem;
+			color: var(--sl-color-accent-high);
+			text-decoration: none;
+			transition: opacity 0.18s ease;
+		}
+
+		.article-continue-archive:hover {
+			text-decoration: underline;
+		}
+
+		.article-continue-siblings {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.75rem;
+			padding: 0.95rem 1rem;
+		}
+
+		.article-continue-link {
+			display: flex;
+			flex-direction: column;
+			gap: 0.28rem;
+			padding: 0.72rem 0.88rem;
+			border-radius: var(--hananiwa-radius-sm, 0.6rem);
+			border: 1px solid var(--sl-color-gray-6);
+			background: color-mix(in srgb, var(--sl-color-accent) 4%, var(--sl-color-bg));
+			text-decoration: none;
+			min-width: 0;
+			transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+		}
+
+		.article-continue-link.is-next {
+			text-align: right;
+		}
+
+		.article-continue-link:hover {
+			border-color: var(--sl-color-accent);
+			background: color-mix(in srgb, var(--sl-color-accent) 10%, var(--sl-color-bg));
+			transform: translateY(-1px);
+		}
+
+		.continue-kicker {
+			font-family: var(--sl-font-mono);
+			font-size: 0.68rem;
+			color: var(--sl-color-accent-high);
+		}
+
+		.continue-title {
+			font-family: var(--hananiwa-font-serif);
+			font-size: 0.94rem;
+			font-weight: 600;
+			color: var(--sl-color-white);
+			line-height: 1.4;
+			overflow-wrap: anywhere;
+		}
+
+		.article-related {
+			padding: 0.75rem 1rem 0.95rem;
+			border-top: 1px dashed color-mix(in srgb, var(--sl-color-gray-6) 75%, transparent);
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+
+		.article-related-label {
+			font-family: var(--sl-font-mono);
+			font-size: 0.68rem;
+			letter-spacing: 0.08em;
+			color: var(--sl-color-gray-3);
+		}
+
+		.article-related-list {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.6rem;
+		}
+
+		.article-related-item {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.48rem 0.7rem;
+			border-radius: var(--hananiwa-radius-sm, 0.6rem);
+			border: 1px solid var(--sl-color-gray-6);
+			background: var(--sl-color-bg);
+			text-decoration: none;
+			min-width: 0;
+			transition: border-color 0.18s ease, background-color 0.18s ease;
+		}
+
+		.article-related-item:hover {
+			border-color: var(--sl-color-accent);
+			background: color-mix(in srgb, var(--sl-color-accent) 8%, transparent);
+		}
+
+		.article-related-section {
+			flex-shrink: 0;
+			font-size: 0.66rem;
+			padding: 0.08rem 0.42rem;
+			border-radius: 999px;
+			border: 1px solid color-mix(in srgb, var(--sl-color-accent) 32%, transparent);
+			color: var(--sl-color-accent-high);
+		}
+
+		.article-related-title {
+			flex: 1 1 auto;
+			min-width: 0;
+			font-family: var(--hananiwa-font-serif);
+			font-size: 0.84rem;
+			color: var(--sl-color-white);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.article-related-item time {
+			flex-shrink: 0;
+			font-family: var(--sl-font-mono);
+			font-size: 0.68rem;
+			color: var(--sl-color-gray-3);
+		}
+
+		@media (max-width: 40rem) {
+			.article-continue-siblings,
+			.article-related-list {
+				grid-template-columns: 1fr;
+			}
+
+			.article-continue-link.is-next {
+				text-align: left;
+			}
+		}
+
+		.comments-card {
+			margin-top: 1.5rem;
+			overflow: hidden;
+			content-visibility: auto;
+			contain-intrinsic-size: auto 240px;
 		}
 
 		.comments-card-head {
@@ -184,6 +477,18 @@ const showComments =
 		.giscus-container {
 			padding: 1rem;
 			min-height: 150px;
+		}
+
+		:global(.giscus-fallback) {
+			margin: 0.75rem 0 0;
+			text-align: center;
+			font-size: 0.82rem;
+		}
+
+		:global(.giscus-fallback a) {
+			color: var(--sl-color-accent-high);
+			text-decoration: underline;
+			text-underline-offset: 0.2em;
 		}
 
 		.kudos {

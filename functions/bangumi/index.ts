@@ -43,11 +43,29 @@ function truncateForDebug(value: string) {
   return value.length > DEBUG_MAX_BODY ? `${value.slice(0, DEBUG_MAX_BODY)}...` : value;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (typeof AbortController === "undefined") {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function slimItem(item: BangumiCollectionItem): BangumiCollectionItem {
   if (!item || typeof item !== "object") return item;
   const subject = (item.subject ?? {}) as Record<string, unknown>;
   const images = (subject.images ?? {}) as Record<string, unknown>;
   const medium = (images.medium || images.common || images.large || "") as string;
+  const large = (images.large || images.common || medium || "") as string;
   const rawTags = Array.isArray(subject.tags) ? subject.tags : [];
 
   return {
@@ -63,7 +81,10 @@ function slimItem(item: BangumiCollectionItem): BangumiCollectionItem {
       score: subject.score ?? 0,
       summary: subject.summary ?? "",
       short_summary: subject.short_summary ?? "",
-      images: medium ? { medium } : {},
+      images: {
+        ...(medium ? { medium } : {}),
+        ...(large && large !== medium ? { large } : {}),
+      },
       tags: rawTags.map((tag: unknown) => ({
         name:
           tag && typeof tag === "object" && "name" in tag
@@ -80,15 +101,18 @@ async function fetchCollection(type: number) {
 
   while (page <= MAX_PAGES) {
     const url = `${BASE}?type=${type}&limit=${LIMIT}&offset=${(page - 1) * LIMIT}&timestamp=${Date.now()}`;
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
+    const res = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+        },
+        cache: "no-store",
       },
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+      UPSTREAM_TIMEOUT_MS,
+    );
 
     if (!res.ok) {
       const detail = truncateForDebug(await res.text());
@@ -107,15 +131,18 @@ async function fetchCollection(type: number) {
 
 async function fetchTimeline(): Promise<BangumiTimelineItem[]> {
   try {
-    const res = await fetch(TIMELINE_URL, {
-      headers: {
-        "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
+    const res = await fetchWithTimeout(
+      TIMELINE_URL,
+      {
+        headers: {
+          "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+        },
+        cache: "no-store",
       },
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+      UPSTREAM_TIMEOUT_MS,
+    );
 
     if (!res.ok) return [];
     const text = await res.text();
@@ -230,7 +257,9 @@ export async function handleRequest(request: Request): Promise<Response> {
         "Content-Type": "application/json; charset=utf-8",
         // Keep the client and edge cache warm while the in-memory TTL limits
         // how often this function talks to Bangumi.
-        "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+        "Cache-Control": force
+          ? "no-store"
+          : "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
         Vary: "Accept-Encoding",
       },
     });

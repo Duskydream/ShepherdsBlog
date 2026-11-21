@@ -39,13 +39,6 @@ type CommitDay = {
   level: number;
 };
 
-type CommitYearGroup = {
-  year: string;
-  total: number;
-  rangeLabel: string;
-  days: CommitDay[];
-};
-
 function parseLocalDate(date: string) {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(year, month - 1, day);
@@ -103,7 +96,12 @@ let recentRangeLabel = "";
 
 let allCommitTotal = 0;
 let allRangeLabel = "";
-let commitYearGroups: CommitYearGroup[] = [];
+let commitArchivePayload: {
+  counts: Record<string, number>;
+  earliest: string;
+  latest: string;
+  max: number;
+} | null = null;
 
 if (sortedDates.length > 0) {
   const earliestStr = sortedDates[0];
@@ -122,26 +120,17 @@ if (sortedDates.length > 0) {
   recentCommitTotal = recentWindow.total;
   recentRangeLabel = recentWindow.rangeLabel;
 
-  // 展开态：全部历史提交（按年份分组展示，包含 2024-03-17 起的所有记录）
+  // 展开态数据：首屏仅传紧凑 JSON，点击展开时按需构建历年 DOM
   for (const count of commitCounts.values()) {
     allCommitTotal += count;
   }
   allRangeLabel = `${earliestStr} - ${latestStr}`;
-
-  const years = [...new Set(sortedDates.map((d) => d.slice(0, 4)))].sort().reverse();
-  commitYearGroups = years.map((year) => {
-    const yearDates = sortedDates.filter((d) => d.startsWith(`${year}-`));
-    const yearStart = year === earliestStr.slice(0, 4) ? earliestStr : `${year}-01-01`;
-    const yearEnd = year === latestStr.slice(0, 4) ? latestStr : `${year}-12-31`;
-    const win = buildCommitWindow(yearStart, yearEnd, globalMaxCount);
-    const activeRange = `${yearDates[0]} - ${yearDates[yearDates.length - 1]}`;
-    return {
-      year,
-      total: win.total,
-      rangeLabel: activeRange,
-      days: win.days,
-    };
-  });
+  commitArchivePayload = {
+    counts: historicalCommits as Record<string, number>,
+    earliest: earliestStr,
+    latest: latestStr,
+    max: globalMaxCount,
+  };
 }
 ---
 
@@ -286,30 +275,18 @@ if (sortedDates.length > 0) {
                   </div>
                 </div>
 
-                <!-- 展开视图：完整历史年份归档 -->
-                <div class="home-commit-archive" id="home-commit-archive" hidden>
-                  {commitYearGroups.map((group) => (
-                    <div class="home-commit-year-block" data-year={group.year}>
-                      <div class="home-commit-year-head">
-                        <span class="home-commit-year-title">{group.year}</span>
-                        <span class="home-commit-year-meta">{group.total} commits · {group.rangeLabel}</span>
-                      </div>
-                      <div
-                        class="home-commit-wall"
-                        role="img"
-                        aria-label={`${group.year} 年 Git 提交记录: ${group.total} commits (${group.rangeLabel})`}
-                      >
-                        {group.days.map((day) => (
-                          <span
-                            class="home-commit-cell"
-                            data-level={day.level > 0 ? day.level : undefined}
-                            title={`${day.date}: ${day.count} commit${day.count === 1 ? "" : "s"}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <!-- 展开视图：点击后由前端从紧凑 JSON 按需水合历年格阵，避免首屏携带上千个隐藏节点 -->
+                <div class="home-commit-archive" id="home-commit-archive" hidden></div>
+                {
+                  commitArchivePayload && (
+                    <script
+                      is:inline
+                      type="application/json"
+                      id="home-commit-archive-data"
+                      set:html={JSON.stringify(commitArchivePayload).replace(/</g, "\\u003c")}
+                    />
+                  )
+                }
 
                 <div class="home-commit-footer">
                   <button
@@ -368,6 +345,105 @@ if (sortedDates.length > 0) {
   </div>
 
   <script>
+    type ArchivePayload = {
+      counts: Record<string, number>;
+      earliest: string;
+      latest: string;
+      max: number;
+    };
+
+    function parseLocalDateStr(date: string): Date {
+      const [year, month, day] = date.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function formatLocalDate(date: Date): string {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function renderCommitArchive(archiveEl: HTMLElement) {
+      if (archiveEl.dataset.rendered === "true") return;
+      const dataEl = document.getElementById("home-commit-archive-data");
+      if (!dataEl?.textContent) return;
+
+      let payload: ArchivePayload;
+      try {
+        payload = JSON.parse(dataEl.textContent) as ArchivePayload;
+      } catch {
+        return;
+      }
+
+      const counts = payload.counts || {};
+      const sortedDates = Object.keys(counts).sort();
+      if (!sortedDates.length) return;
+
+      const earliestStr = payload.earliest || sortedDates[0];
+      const latestStr = payload.latest || sortedDates[sortedDates.length - 1];
+      const maxCount = Math.max(Number(payload.max) || 1, 1);
+      const years = [...new Set(sortedDates.map((d) => d.slice(0, 4)))].sort().reverse();
+      const fragment = document.createDocumentFragment();
+
+      for (const year of years) {
+        const yearDates = sortedDates.filter((d) => d.startsWith(`${year}-`));
+        const yearStart = year === earliestStr.slice(0, 4) ? earliestStr : `${year}-01-01`;
+        const yearEnd = year === latestStr.slice(0, 4) ? latestStr : `${year}-12-31`;
+        const firstDate = parseLocalDateStr(yearStart);
+        const lastDate = parseLocalDateStr(yearEnd);
+        const startDate = new Date(firstDate);
+        startDate.setDate(startDate.getDate() - startDate.getDay());
+        const endDate = new Date(lastDate);
+        endDate.setDate(endDate.getDate() + (6 - endDate.getDay()));
+
+        let yearTotal = 0;
+        const wallEl = document.createElement("div");
+        wallEl.className = "home-commit-wall";
+        wallEl.setAttribute("role", "img");
+
+        const wallFrag = document.createDocumentFragment();
+        for (const day = new Date(startDate); day <= endDate; day.setDate(day.getDate() + 1)) {
+          const date = formatLocalDate(day);
+          const inRange = date >= yearStart && date <= yearEnd;
+          const count = inRange ? counts[date] || 0 : 0;
+          if (inRange) yearTotal += count;
+          const level = count === 0 ? 0 : Math.max(1, Math.ceil((count / maxCount) * 4));
+          const cell = document.createElement("span");
+          cell.className = "home-commit-cell";
+          if (level > 0) cell.setAttribute("data-level", String(level));
+          cell.title = `${date}: ${count} commit${count === 1 ? "" : "s"}`;
+          wallFrag.appendChild(cell);
+        }
+        wallEl.appendChild(wallFrag);
+
+        const activeRange = `${yearDates[0]} - ${yearDates[yearDates.length - 1]}`;
+        wallEl.setAttribute("aria-label", `${year} 年 Git 提交记录: ${yearTotal} commits (${activeRange})`);
+
+        const blockEl = document.createElement("div");
+        blockEl.className = "home-commit-year-block";
+        blockEl.dataset.year = year;
+
+        const headEl = document.createElement("div");
+        headEl.className = "home-commit-year-head";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "home-commit-year-title";
+        titleEl.textContent = year;
+
+        const metaEl = document.createElement("span");
+        metaEl.className = "home-commit-year-meta";
+        metaEl.textContent = `${yearTotal} commits · ${activeRange}`;
+
+        headEl.append(titleEl, metaEl);
+        blockEl.append(headEl, wallEl);
+        fragment.appendChild(blockEl);
+      }
+
+      archiveEl.replaceChildren(fragment);
+      archiveEl.dataset.rendered = "true";
+    }
+
     function initCommitMosaicToggle() {
       const toggle = document.getElementById("home-commit-toggle") as HTMLButtonElement | null;
       const card = document.getElementById("home-commit-card");
@@ -380,6 +456,9 @@ if (sortedDates.length > 0) {
 
       toggle.addEventListener("click", () => {
         const nextExpanded = toggle.getAttribute("aria-expanded") !== "true";
+        if (nextExpanded) {
+          renderCommitArchive(archiveEl);
+        }
         toggle.setAttribute("aria-expanded", String(nextExpanded));
         card.setAttribute("data-expanded", String(nextExpanded));
         recentEl.hidden = nextExpanded;
@@ -879,7 +958,7 @@ if (sortedDates.length > 0) {
       display: none !important;
     }
 
-    .home-commit-year-block {
+    .home-commit-archive :global(.home-commit-year-block) {
       display: flex;
       flex-direction: column;
       gap: 0.38rem;
@@ -887,12 +966,12 @@ if (sortedDates.length > 0) {
       border-bottom: 1px dashed color-mix(in srgb, var(--sl-color-gray-6) 75%, transparent);
     }
 
-    .home-commit-year-block:last-child {
+    .home-commit-archive :global(.home-commit-year-block:last-child) {
       padding-bottom: 0;
       border-bottom: none;
     }
 
-    .home-commit-year-head {
+    .home-commit-archive :global(.home-commit-year-head) {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -900,7 +979,7 @@ if (sortedDates.length > 0) {
       flex-wrap: wrap;
     }
 
-    .home-commit-year-title {
+    .home-commit-archive :global(.home-commit-year-title) {
       font-family: var(--sl-font-mono);
       font-size: 0.76rem;
       font-weight: 600;
@@ -908,13 +987,14 @@ if (sortedDates.length > 0) {
       color: var(--sl-color-accent-high);
     }
 
-    .home-commit-year-meta {
+    .home-commit-archive :global(.home-commit-year-meta) {
       font-family: var(--sl-font-mono);
       font-size: 0.68rem;
       color: var(--sl-color-gray-4);
     }
 
-    .home-commit-wall {
+    .home-commit-wall,
+    .home-commit-archive :global(.home-commit-wall) {
       display: grid;
       grid-template-rows: repeat(7, 10px);
       grid-auto-flow: column;
@@ -924,32 +1004,39 @@ if (sortedDates.length > 0) {
       padding-bottom: 0.35rem;
     }
 
-    .home-commit-wall::-webkit-scrollbar {
+    .home-commit-wall::-webkit-scrollbar,
+    .home-commit-archive :global(.home-commit-wall::-webkit-scrollbar) {
       height: 4px;
     }
 
-    .home-commit-wall::-webkit-scrollbar-thumb {
+    .home-commit-wall::-webkit-scrollbar-thumb,
+    .home-commit-archive :global(.home-commit-wall::-webkit-scrollbar-thumb) {
       background: var(--sl-color-gray-5);
       border-radius: 2px;
     }
 
-    .home-commit-cell {
+    .home-commit-cell,
+    .home-commit-archive :global(.home-commit-cell) {
       width: 10px;
       height: 10px;
       border-radius: 2px;
       background: var(--sl-color-gray-6);
     }
 
-    .home-commit-cell[data-level="1"] {
+    .home-commit-cell[data-level="1"],
+    .home-commit-archive :global(.home-commit-cell[data-level="1"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
     }
-    .home-commit-cell[data-level="2"] {
+    .home-commit-cell[data-level="2"],
+    .home-commit-archive :global(.home-commit-cell[data-level="2"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
     }
-    .home-commit-cell[data-level="3"] {
+    .home-commit-cell[data-level="3"],
+    .home-commit-archive :global(.home-commit-cell[data-level="3"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 80%, transparent);
     }
-    .home-commit-cell[data-level="4"] {
+    .home-commit-cell[data-level="4"],
+    .home-commit-archive :global(.home-commit-cell[data-level="4"]) {
       background: var(--sl-color-accent);
       box-shadow: 0 0 6px var(--sl-color-accent);
     }
