@@ -6,7 +6,7 @@ date: 2026-03-03
 tags: ["Music", "Yorushika", "Lyrics"]
 categories: ["Literature"]
 ---
-# second-person
+# 【全篇翻译】ヨルシカ「二人称」书信体小说
 
 > 先生、人生相談です
 

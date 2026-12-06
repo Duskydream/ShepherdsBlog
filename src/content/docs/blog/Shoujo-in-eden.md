@@ -6,7 +6,7 @@ date: 2026-03-13
 tags: ["Galgame", "Innocent Grey", "Fairy Tale"]
 categories: ["Literature"]
 ---
-# Shoujo-in-eden
+# 伊甸园的少女
 
 ![《少女于伊甸》场景截图一](https://pic1.imgdb.cn/item/69b41d6da7f9762e817fe28a.png "1st")
 
