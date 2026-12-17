@@ -11,6 +11,12 @@ export const friendLinks = [
     github: "https://github.com/Algacez",
     description: "Rock's Blog",
   },
+   {
+    label: "Verflechtung",
+    link: "https://verflechtung.top/",
+    github: "https://github.com/Vestuallung",
+    description: "And today, will you miss the sea?",
+  },
   {
     label: "Add your link here!",
     link: "mailto:lxzm1211@outlook.com",
