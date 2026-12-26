@@ -280,10 +280,23 @@ import Floral from '../components/Floral.astro';
 
     const API = '/bangumi';
     const STATIC_FALLBACK = '/data/bangumi.json';
-    const CACHE_KEY = 'bangumi_cache_v3';
+    const CACHE_KEY = 'bangumi_cache_v4';
+    const LEGACY_CACHE_KEY = 'bangumi_cache_v3';
     const CLIENT_TTL = 5 * 60 * 1000;
 
+    let handledInitialReload = false;
     let disposeBangumi: (() => void) | undefined;
+
+    function consumeInitialReload(): boolean {
+      if (handledInitialReload) return false;
+      handledInitialReload = true;
+      try {
+        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        return nav?.type === 'reload';
+      } catch {
+        return false;
+      }
+    }
 
     function mountBangumiPage() {
       disposeBangumi?.();
@@ -349,6 +362,9 @@ import Floral from '../components/Floral.astro';
       const sortButtons = [...document.querySelectorAll<HTMLButtonElement>('.bangumi-sort-pill')];
       let searchTimer: number | undefined;
       let lastTrigger: HTMLElement | null = null;
+      let fallbackEnriched = false;
+
+      try { localStorage.removeItem(LEGACY_CACHE_KEY); } catch { /* ignore */ }
 
       if (!search || !gridArea || !resultsMeta) return;
       const searchInput = search;
@@ -567,11 +583,12 @@ import Floral from '../components/Floral.astro';
 
         mergeSummaries(payload, state.data);
 
-        // 仅在时间胶囊为空或存在缺失简介时才回退拉取静态 JSON，避免常态双倍请求
+        // 每个页面会话最多回退一次静态 JSON，且仅在时间胶囊为空或完全缺少完整简介时才拉取
         const allPayloadItems = [...payload.watching, ...payload.wish, ...payload.watched];
-        const missingSummary = allPayloadItems.some((item) => !item?.subject?.summary && !item?.subject?.short_summary);
-        const needsFallbackEnrich = !payload.timeline.length || missingSummary;
+        const hasAnyFullSummary = allPayloadItems.some((item) => Boolean(item?.subject?.summary));
+        const needsFallbackEnrich = !fallbackEnriched && (!payload.timeline.length || !hasAnyFullSummary);
         if (needsFallbackEnrich) {
+          fallbackEnriched = true;
           try {
             const fallbackPayload = normalizePayload(await requestJSON(STATIC_FALLBACK, state.fetchAbortController.signal));
             mergeSummaries(payload, fallbackPayload);
@@ -590,8 +607,8 @@ import Floral from '../components/Floral.astro';
         try {
           const payload = normalizePayload(await requestJSON(STATIC_FALLBACK, state.fetchAbortController.signal, force));
           if (!hasBangumiItems(payload)) throw new Error('Empty Bangumi fallback payload');
+          // 仅展示静态回退数据，不写入 localStorage，避免覆盖或阻止后续实时拉取
           state.data = payload;
-          saveCache(state.data);
           render();
           return state.data;
         } catch (fallbackError: unknown) {
@@ -1251,18 +1268,14 @@ import Floral from '../components/Floral.astro';
 
     readQueryState();
     syncControls();
-    const freshCache = readCache(false);
-    const staleCache = freshCache || readCache(true);
-    if (staleCache) {
-      state.data = staleCache;
+    const cached = readCache(true);
+    if (cached) {
+      state.data = cached;
       render();
-      if (!freshCache) {
-        void fetchData(false, { ignoreClientTtl: true });
-      }
     } else {
       renderMessage('加载中...', 'muted', true);
-      void fetchData(false, { ignoreClientTtl: true });
     }
+    void fetchData(consumeInitialReload(), { ignoreClientTtl: true });
 
     disposeBangumi = () => {
       window.clearTimeout(searchTimer);

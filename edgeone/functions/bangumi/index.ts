@@ -9,8 +9,8 @@ const BASE = `https://api.bgm.tv/v0/users/${USER_ID}/collections`;
 const TIMELINE_URL = `https://bgm.tv/feed/user/${USER_ID}/timeline`;
 const LIMIT = 50;
 const MAX_PAGES = 20;
-const CACHE_TTL = 5 * 60 * 1000;
-const FORCE_COOLDOWN = 60 * 1000;
+const CACHE_TTL = 60 * 1000;
+const FORCE_COOLDOWN = 5 * 1000;
 const UPSTREAM_TIMEOUT_MS = 8000;
 const DEBUG_MAX_BODY = 400;
 const TIMELINE_ACTION_RE = /^(在玩|玩过|想玩|在看|看过|想看|在读|读过|想读|在听|听过|想听|搁置|抛弃)/;
@@ -161,20 +161,24 @@ async function fetchCollection(type: number, force: boolean) {
   return all;
 }
 
-async function fetchTimeline(): Promise<BangumiTimelineItem[]> {
+async function fetchTimeline(force: boolean): Promise<BangumiTimelineItem[]> {
   try {
-    const res = await fetchWithTimeout(
-      TIMELINE_URL,
-      {
-        headers: {
-          "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
-          "Cache-Control": "no-cache",
-          Pragma: "no-cache",
-        },
-        cache: "no-store",
-      },
-      UPSTREAM_TIMEOUT_MS,
-    );
+    const url = force ? `${TIMELINE_URL}?t=${Date.now()}` : TIMELINE_URL;
+    const init: RequestInit = force
+      ? {
+          headers: {
+            "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
+            "Cache-Control": "no-cache",
+            Pragma: "no-cache",
+          },
+          cache: "no-store",
+        }
+      : {
+          headers: {
+            "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
+          },
+        };
+    const res = await fetchWithTimeout(url, init, UPSTREAM_TIMEOUT_MS);
 
     if (!res.ok) return [];
     const text = await res.text();
@@ -245,7 +249,7 @@ async function getData(force: boolean): Promise<BangumiPayload> {
       fetchCollection(3, force),
       fetchCollection(1, force),
       fetchCollection(2, force),
-      fetchTimeline(),
+      fetchTimeline(force),
     ]);
 
     const nextPayload: BangumiPayload = {
@@ -291,7 +295,7 @@ export async function handleRequest(request: Request): Promise<Response> {
         // how often this function talks to Bangumi.
         "Cache-Control": force
           ? "no-store"
-          : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+          : "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
         Vary: "Accept-Encoding",
       },
     });
