@@ -252,6 +252,13 @@ function remarkRewriteObsidianLinks() {
 
 export default defineConfig({
   site: "https://www.lxzm.space",
+  vite: {
+    server: {
+      watch: {
+        ignored: ["**/src/content/docs/.obsidian/**"],
+      },
+    },
+  },
   // Avoid fetching every visible navigation target up front. Hover prefetch keeps
   // navigation feeling instant without competing with the current page's assets.
   prefetch: { defaultStrategy: "hover" },

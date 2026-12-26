@@ -106,9 +106,7 @@
 }
 
 .floral-vine-svg .fv-star.fv-current {
-  animation:
-    fv-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-    floral-twinkle 2.6s ease-in-out 1.2s infinite;
+  animation: fv-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* 左侧目录里的节点花放大一些（覆写 inline --s） */
@@ -320,7 +318,7 @@ body .sl-markdown-content a:not([href^="#"]) {
   color: var(--sl-color-text);
   text-decoration: none;
   line-height: 1.2;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .home-quick-pill:hover {
@@ -556,7 +554,7 @@ body .sl-markdown-content {
 }
 
 /* 普通正文采用较窄阅读行宽，代码块与表格保留容器宽度。 */
-body .sl-markdown-content:not(:has(> .not-content)) > :not(pre):not(table):not(.expressive-code):not(.not-content) {
+body .page[data-page-layout="doc"] .sl-markdown-content > :not(pre):not(table):not(.expressive-code):not(.not-content) {
   max-width: 44rem;
   margin-inline: auto;
 }
@@ -610,7 +608,7 @@ html {
 }
 
 @media (max-width: 50rem) {
-  body .sl-markdown-content:not(:has(> .not-content)) p {
+  body .page[data-page-layout="doc"] .sl-markdown-content p {
     text-align: start;
   }
   body::after {
@@ -882,7 +880,7 @@ body .sl-markdown-content img {
   height: auto;
 }
 
-body .sl-markdown-content:not(:has(> .not-content)) img:not(a img) {
+body .page[data-page-layout="doc"] .sl-markdown-content img:not(a img) {
   cursor: zoom-in;
   border-radius: 0.5rem;
   transition: transform 0.2s ease, box-shadow 0.2s ease;

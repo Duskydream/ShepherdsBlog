@@ -7,9 +7,9 @@
 const USER_ID = "duskydream";
 const BASE = `https://api.bgm.tv/v0/users/${USER_ID}/collections`;
 const TIMELINE_URL = `https://bgm.tv/feed/user/${USER_ID}/timeline`;
-const LIMIT = 30;
+const LIMIT = 50;
 const MAX_PAGES = 20;
-const CACHE_TTL = 15 * 60 * 1000;
+const CACHE_TTL = 5 * 60 * 1000;
 const FORCE_COOLDOWN = 60 * 1000;
 const UPSTREAM_TIMEOUT_MS = 8000;
 const DEBUG_MAX_BODY = 400;
@@ -66,6 +66,8 @@ function slimItem(item: BangumiCollectionItem): BangumiCollectionItem {
   const images = (subject.images ?? {}) as Record<string, unknown>;
   const medium = (images.medium || images.common || images.large || "") as string;
   const large = (images.large || images.common || medium || "") as string;
+  const summary = typeof subject.summary === "string" ? subject.summary : "";
+  const shortSummary = typeof subject.short_summary === "string" ? subject.short_summary : "";
   const rawTags = Array.isArray(subject.tags) ? subject.tags : [];
 
   return {
@@ -79,8 +81,8 @@ function slimItem(item: BangumiCollectionItem): BangumiCollectionItem {
       name_cn: subject.name_cn ?? "",
       type: subject.type,
       score: subject.score ?? 0,
-      summary: subject.summary ?? "",
-      short_summary: subject.short_summary ?? "",
+      ...(summary ? { summary } : {}),
+      ...(!summary && shortSummary ? { short_summary: shortSummary } : {}),
       images: {
         ...(medium ? { medium } : {}),
         ...(large && large !== medium ? { large } : {}),
@@ -95,31 +97,61 @@ function slimItem(item: BangumiCollectionItem): BangumiCollectionItem {
   };
 }
 
-async function fetchCollection(type: number) {
-  let page = 1;
-  const all: BangumiCollectionItem[] = [];
-
-  while (page <= MAX_PAGES) {
-    const url = `${BASE}?type=${type}&limit=${LIMIT}&offset=${(page - 1) * LIMIT}&timestamp=${Date.now()}`;
-    const res = await fetchWithTimeout(
-      url,
-      {
+async function fetchCollectionPage(type: number, page: number, force: boolean) {
+  const offset = (page - 1) * LIMIT;
+  const url = force
+    ? `${BASE}?type=${type}&limit=${LIMIT}&offset=${offset}&timestamp=${Date.now()}`
+    : `${BASE}?type=${type}&limit=${LIMIT}&offset=${offset}`;
+  const init: RequestInit = force
+    ? {
         headers: {
           "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
           "Cache-Control": "no-cache",
           Pragma: "no-cache",
         },
         cache: "no-store",
-      },
-      UPSTREAM_TIMEOUT_MS,
-    );
+      }
+    : {
+        headers: {
+          "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)",
+        },
+      };
 
-    if (!res.ok) {
-      const detail = truncateForDebug(await res.text());
-      throw new Error(`Bangumi upstream ${res.status} for type=${type} page=${page}: ${detail}`);
+  const res = await fetchWithTimeout(url, init, UPSTREAM_TIMEOUT_MS);
+  if (!res.ok) {
+    const detail = truncateForDebug(await res.text());
+    throw new Error(`Bangumi upstream ${res.status} for type=${type} page=${page}: ${detail}`);
+  }
+  return (await res.json()) as { data?: BangumiCollectionItem[]; total?: number };
+}
+
+async function fetchCollection(type: number, force: boolean) {
+  const firstJson = await fetchCollectionPage(type, 1, force);
+  const firstData = Array.isArray(firstJson.data) ? firstJson.data : [];
+  if (firstData.length === 0) return [];
+
+  const all: BangumiCollectionItem[] = firstData.map(slimItem);
+  if (firstData.length < LIMIT) return all;
+
+  const total = typeof firstJson.total === "number" && firstJson.total > 0 ? firstJson.total : 0;
+  if (total > 0) {
+    const totalPages = Math.min(MAX_PAGES, Math.ceil(total / LIMIT));
+    if (totalPages > 1) {
+      const remaining = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) => fetchCollectionPage(type, i + 2, force)),
+      );
+      for (const pageJson of remaining) {
+        if (Array.isArray(pageJson.data) && pageJson.data.length > 0) {
+          all.push(...pageJson.data.map(slimItem));
+        }
+      }
     }
+    return all;
+  }
 
-    const json = (await res.json()) as { data?: BangumiCollectionItem[] };
+  let page = 2;
+  while (page <= MAX_PAGES) {
+    const json = await fetchCollectionPage(type, page, force);
     if (!json.data || json.data.length === 0) break;
     all.push(...json.data.map(slimItem));
     if (json.data.length < LIMIT) break;
@@ -210,9 +242,9 @@ async function getData(force: boolean): Promise<BangumiPayload> {
 
   inflightFetch = (async () => {
     const [watching, wish, watched, timeline] = await Promise.all([
-      fetchCollection(3),
-      fetchCollection(1),
-      fetchCollection(2),
+      fetchCollection(3, force),
+      fetchCollection(1, force),
+      fetchCollection(2, force),
       fetchTimeline(),
     ]);
 
@@ -259,7 +291,7 @@ export async function handleRequest(request: Request): Promise<Response> {
         // how often this function talks to Bangumi.
         "Cache-Control": force
           ? "no-store"
-          : "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+          : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
         Vary: "Accept-Encoding",
       },
     });

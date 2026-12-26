@@ -219,6 +219,8 @@ const { toc } = Astro.locals.starlightRoute;
     targets: { link: HTMLAnchorElement; heading: HTMLElement; top: number }[] = [];
     currentLink: HTMLAnchorElement | null = null;
     resizeObserver: ResizeObserver | null = null;
+    mediaQuery: MediaQueryList | null = null;
+    listenersActive = false;
     frame = 0;
 
     connectedCallback() {
@@ -233,10 +235,38 @@ const { toc } = Astro.locals.starlightRoute;
       });
       if (!this.details) return;
 
-      this.measureTargets();
       this.details.addEventListener("toggle", this.onToggle);
       this.panel?.addEventListener("click", this.onPanelClick);
       this.querySelector(".mobile-toc-scrim")?.addEventListener("click", this.close);
+
+      this.mediaQuery = window.matchMedia("(max-width: 71.999rem)");
+      this.mediaQuery.addEventListener("change", this.onMediaChange);
+      if (this.mediaQuery.matches) {
+        this.activate();
+      }
+    }
+
+    disconnectedCallback() {
+      this.details?.removeEventListener("toggle", this.onToggle);
+      this.panel?.removeEventListener("click", this.onPanelClick);
+      this.querySelector(".mobile-toc-scrim")?.removeEventListener("click", this.close);
+      this.mediaQuery?.removeEventListener("change", this.onMediaChange);
+      this.mediaQuery = null;
+      this.deactivate();
+    }
+
+    onMediaChange = (event: MediaQueryListEvent) => {
+      if (event.matches) this.activate();
+      else {
+        this.close();
+        this.deactivate();
+      }
+    };
+
+    activate() {
+      if (this.listenersActive || !this.details) return;
+      this.listenersActive = true;
+      this.measureTargets();
       window.addEventListener("keydown", this.onKeydown);
       window.addEventListener("scroll", this.scheduleCurrentUpdate, { passive: true });
       window.addEventListener("resize", this.onResize, { passive: true });
@@ -250,7 +280,7 @@ const { toc } = Astro.locals.starlightRoute;
         this.resizeObserver.observe(article);
       }
       document.fonts?.ready.then(() => {
-        if (this.isConnected) {
+        if (this.isConnected && this.listenersActive) {
           this.measureTargets();
           this.scheduleCurrentUpdate();
         }
@@ -259,10 +289,9 @@ const { toc } = Astro.locals.starlightRoute;
       this.scheduleCurrentUpdate();
     }
 
-    disconnectedCallback() {
-      this.details?.removeEventListener("toggle", this.onToggle);
-      this.panel?.removeEventListener("click", this.onPanelClick);
-      this.querySelector(".mobile-toc-scrim")?.removeEventListener("click", this.close);
+    deactivate() {
+      if (!this.listenersActive) return;
+      this.listenersActive = false;
       window.removeEventListener("keydown", this.onKeydown);
       window.removeEventListener("scroll", this.scheduleCurrentUpdate);
       window.removeEventListener("resize", this.onResize);

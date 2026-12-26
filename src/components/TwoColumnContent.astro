@@ -42,13 +42,13 @@
     isolation: isolate;
   }
 
-  /* 仅针对正文含直接 .not-content 的 splash 页面扩展，避免被 SiteFooter.not-content 误伤文章页 */
-  :global(.main-frame:has(.sl-markdown-content > .not-content)) .two-column-layout {
+  /* 仅针对构建期标记的 splash 页面扩展，避免运行期 :has() 全文匹配并防止被 SiteFooter.not-content 误伤文章页 */
+  :global(.page[data-page-layout^="splash"]) .two-column-layout {
     max-width: calc(var(--hananiwa-width-index, 68rem) + 3rem);
     padding-inline: 0.5rem;
   }
 
-  :global(.main-frame:has(.sl-markdown-content > :is(.home-dashboard, .bangumi-page).not-content)) .two-column-layout {
+  :global(.page[data-page-layout="splash-wide"]) .two-column-layout {
     max-width: calc(var(--hananiwa-width-wide, 84rem) + 3rem);
     padding-inline: 0.5rem;
   }
@@ -58,12 +58,12 @@
       padding-inline: 0;
       gap: 0;
     }
-    :global(.main-frame:has(.sl-markdown-content > .not-content)) .two-column-layout {
+    :global(.page[data-page-layout^="splash"]) .two-column-layout {
       padding-inline: 0;
     }
   }
 
-  :global(.main-frame:has(.sl-markdown-content > .not-content)) .main-pane {
+  :global(.page[data-page-layout^="splash"]) .main-pane {
     max-width: 100%;
   }
 

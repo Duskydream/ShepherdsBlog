@@ -2,7 +2,6 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import LilyOrnament from '../components/LilyOrnament.astro';
 import Floral from '../components/Floral.astro';
-import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi';
 ---
 
 <StarlightPage
@@ -56,6 +55,15 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
             </div>
 
             <div class="bangumi-hero-actions">
+              <button
+                type="button"
+                id="bangumi-refresh-btn"
+                class="home-quick-pill bangumi-refresh-btn"
+                title="强制从 Bangumi 拉取最新数据"
+              >
+                <span class="bangumi-refresh-icon" aria-hidden="true">↻</span>
+                <span class="bangumi-refresh-label">同步最新</span>
+              </button>
               <a
                 href="https://bgm.tv/user/duskydream"
                 target="_blank"
@@ -224,63 +232,130 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     </div>
   </div>
 
-  <script is:inline define:vars={{ MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL }} data-astro-rerun>
-    (function initBangumiPage() {
+  <script>
+    import {
+      MEDIA_SUBJECT_TYPE,
+      MEDIA_LABEL,
+      STATUS_LABEL,
+      type MediaType,
+      type BangumiStatus,
+    } from '../utils/bangumi';
+
+    type SortKey = 'date' | 'rate' | 'bgm';
+    type RuntimeTag = { name?: string };
+    type RuntimeSubject = {
+      id?: number;
+      name?: string;
+      name_cn?: string;
+      type?: number;
+      score?: number;
+      summary?: string;
+      short_summary?: string;
+      images?: { medium?: string; common?: string; large?: string };
+      tags?: RuntimeTag[];
+    };
+    type RuntimeItem = {
+      subject_id?: number;
+      rate?: number;
+      comment?: string;
+      updated_at?: string;
+      subject?: RuntimeSubject;
+    };
+    type RuntimeTimelineItem = {
+      guid?: string;
+      title?: string;
+      action?: string;
+      cleanTitle?: string;
+      subjectId?: number;
+      subjectNameCn?: string;
+      pubDate?: string;
+      dateFormatted?: string;
+    };
+    type RuntimePayload = {
+      watching: RuntimeItem[];
+      wish: RuntimeItem[];
+      watched: RuntimeItem[];
+      timeline: RuntimeTimelineItem[];
+    };
+
     const API = '/bangumi';
     const STATIC_FALLBACK = '/data/bangumi.json';
     const CACHE_KEY = 'bangumi_cache_v3';
-    const CLIENT_TTL = 30 * 60 * 1000;
-    // MEDIA_SUBJECT_TYPE / MEDIA_LABEL / STATUS_LABEL 由 define:vars 从
-    // src/utils/bangumi.ts 注入，不再在这里重写一份。
+    const CLIENT_TTL = 5 * 60 * 1000;
 
-    const state = {
-      mediaType: 'anime',
-      status: 'watched',
-      sortBy: 'date',
-      onlyReviewed: false,
-      data: { watching: [], wish: [], watched: [], timeline: [] },
-      activeId: null,
-      pendingSubjectId: null,
-      isFetching: false,
-      fetchAbortController: null,
-    };
+    let disposeBangumi: (() => void) | undefined;
 
-    const VALID_SORT = { date: true, rate: true, bgm: true };
-    const MEDIA_TYPE_BY_SUBJECT = {
-      [MEDIA_SUBJECT_TYPE.anime]: 'anime',
-      [MEDIA_SUBJECT_TYPE.game]: 'game',
-      [MEDIA_SUBJECT_TYPE.music]: 'music',
-      [MEDIA_SUBJECT_TYPE.book]: 'book',
-    };
+    function mountBangumiPage() {
+      disposeBangumi?.();
+      disposeBangumi = undefined;
+      if (!document.querySelector('.bangumi-page')) return;
 
-    const search = document.getElementById('bangumi-search');
-    const gridArea = document.getElementById('bangumi-grid');
-    const timelineArea = document.getElementById('bangumi-timeline');
-    const resultsMeta = document.getElementById('bangumi-meta');
-    const statsEl = document.getElementById('bangumi-stats');
-    const reviewedToggle = document.getElementById('bangumi-reviewed-toggle');
-    const modal = document.querySelector('.bangumi-page #bangumi-detail-modal') || document.getElementById('bangumi-detail-modal');
-    if (modal) {
-      document.querySelectorAll('body > #bangumi-detail-modal').forEach((el) => {
-        if (el !== modal) el.remove();
-      });
-      if (modal.parentElement !== document.body) {
-        document.body.appendChild(modal);
+      const lifecycle = new AbortController();
+      const { signal } = lifecycle;
+
+      const state: {
+        mediaType: MediaType;
+        status: BangumiStatus;
+        sortBy: SortKey;
+        onlyReviewed: boolean;
+        data: RuntimePayload;
+        activeId: number | null;
+        pendingSubjectId: number | null;
+        isFetching: boolean;
+        fetchAbortController: AbortController | null;
+      } = {
+        mediaType: 'anime',
+        status: 'watched',
+        sortBy: 'date',
+        onlyReviewed: false,
+        data: { watching: [], wish: [], watched: [], timeline: [] },
+        activeId: null,
+        pendingSubjectId: null,
+        isFetching: false,
+        fetchAbortController: null,
+      };
+
+      const VALID_SORT: Record<SortKey, true> = { date: true, rate: true, bgm: true };
+      const MEDIA_TYPE_BY_SUBJECT: Record<number, MediaType> = {
+        [MEDIA_SUBJECT_TYPE.anime]: 'anime',
+        [MEDIA_SUBJECT_TYPE.game]: 'game',
+        [MEDIA_SUBJECT_TYPE.music]: 'music',
+        [MEDIA_SUBJECT_TYPE.book]: 'book',
+      };
+
+      const search = document.getElementById('bangumi-search') as HTMLInputElement | null;
+      const gridArea = document.getElementById('bangumi-grid');
+      const timelineArea = document.getElementById('bangumi-timeline');
+      const resultsMeta = document.getElementById('bangumi-meta');
+      const statsEl = document.getElementById('bangumi-stats');
+      const refreshBtn = document.getElementById('bangumi-refresh-btn') as HTMLButtonElement | null;
+      const refreshLabel = refreshBtn?.querySelector<HTMLElement>('.bangumi-refresh-label') ?? null;
+      const reviewedToggle = document.getElementById('bangumi-reviewed-toggle') as HTMLButtonElement | null;
+      const modal = (document.querySelector('.bangumi-page #bangumi-detail-modal') || document.getElementById('bangumi-detail-modal')) as HTMLElement | null;
+      if (modal) {
+        document.querySelectorAll('body > #bangumi-detail-modal').forEach((el) => {
+          if (el !== modal) el.remove();
+        });
+        if (modal.parentElement !== document.body) {
+          document.body.appendChild(modal);
+        }
       }
-    }
-    const modalCard = modal?.querySelector('.bangumi-modal-card');
-    const modalBody = document.getElementById('bangumi-modal-body');
-    const modalFooter = document.getElementById('bangumi-modal-footer');
-    const modalEyebrow = document.getElementById('bangumi-modal-eyebrow-text');
-    const mediaButtons = [...document.querySelectorAll('.bangumi-chip')];
-    const statusButtons = [...document.querySelectorAll('.bangumi-pill')];
-    const sortButtons = [...document.querySelectorAll('.bangumi-sort-pill')];
-    let searchTimer;
-    let lastTrigger = null;
+      const modalCard = modal?.querySelector<HTMLElement>('.bangumi-modal-card') ?? null;
+      const modalBody = document.getElementById('bangumi-modal-body');
+      const modalFooter = document.getElementById('bangumi-modal-footer');
+      const modalEyebrow = document.getElementById('bangumi-modal-eyebrow-text');
+      const mediaButtons = [...document.querySelectorAll<HTMLButtonElement>('.bangumi-chip')];
+      const statusButtons = [...document.querySelectorAll<HTMLButtonElement>('.bangumi-pill')];
+      const sortButtons = [...document.querySelectorAll<HTMLButtonElement>('.bangumi-sort-pill')];
+      let searchTimer: number | undefined;
+      let lastTrigger: HTMLElement | null = null;
 
-    if (!search || !gridArea || !resultsMeta) return;
+      if (!search || !gridArea || !resultsMeta) return;
+      const searchInput = search;
+      const gridEl = gridArea;
+      const metaEl = resultsMeta;
 
-    const HTML_ENTITIES = {
+    const HTML_ENTITIES: Record<string, string> = {
       amp: '&',
       lt: '<',
       gt: '>',
@@ -289,7 +364,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       nbsp: ' ',
     };
 
-    function decodeHtmlEntities(value) {
+    function decodeHtmlEntities(value: unknown): string {
       if (value == null) return '';
       return String(value).replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, entity) => {
         if (entity[0] === '#') {
@@ -303,7 +378,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       });
     }
 
-    function escapeHTML(value) {
+    function escapeHTML(value: unknown): string {
       return String(value)
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
@@ -312,7 +387,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         .replaceAll("'", '&#39;');
     }
 
-    function safeImageURL(value) {
+    function safeImageURL(value: unknown): string {
       try {
         const url = new URL(String(value), window.location.origin);
         return url.protocol === 'https:' ? escapeHTML(url.href) : '';
@@ -331,16 +406,16 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         const reviewed = params.get('reviewed');
         const subjectParam = params.get('subject');
         if (media && Object.prototype.hasOwnProperty.call(MEDIA_SUBJECT_TYPE, media)) {
-          state.mediaType = media;
+          state.mediaType = media as MediaType;
         }
         if (status && Object.prototype.hasOwnProperty.call(STATUS_LABEL, status)) {
-          state.status = status;
+          state.status = status as BangumiStatus;
         }
         if (sort && Object.prototype.hasOwnProperty.call(VALID_SORT, sort)) {
-          state.sortBy = sort;
+          state.sortBy = sort as SortKey;
         }
         if (typeof q === 'string' && q.trim()) {
-          search.value = q.trim();
+          searchInput.value = q.trim();
         }
         state.onlyReviewed = reviewed === '1';
         if (subjectParam) {
@@ -364,7 +439,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         if (state.sortBy !== 'date') url.searchParams.set('sort', state.sortBy);
         else url.searchParams.delete('sort');
 
-        const q = search.value.trim();
+        const q = searchInput.value.trim();
         if (q) url.searchParams.set('q', q);
         else url.searchParams.delete('q');
 
@@ -382,7 +457,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       } catch { /* ignore */ }
     }
 
-    function readCache(allowStale = false) {
+    function readCache(allowStale = false): RuntimePayload | null {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
@@ -401,13 +476,13 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return null;
     }
 
-    function saveCache(payload) {
+    function saveCache(payload: RuntimePayload) {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ ...payload, __cachedAt: Date.now() }));
       } catch { /* ignore */ }
     }
 
-    function normalizePayload(payload) {
+    function normalizePayload(payload: Partial<RuntimePayload> | null | undefined): RuntimePayload {
       return {
         watching: Array.isArray(payload?.watching) ? payload.watching : [],
         wish: Array.isArray(payload?.wish) ? payload.wish : [],
@@ -416,10 +491,11 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       };
     }
 
-    function mergeSummaries(target, reference) {
+    function mergeSummaries(target: RuntimePayload, reference: RuntimePayload | null | undefined) {
       if (!target || !reference) return target;
-      const summaryMap = new Map();
-      for (const key of ['watching', 'wish', 'watched']) {
+      const summaryMap = new Map<number, string>();
+      const statusKeys: BangumiStatus[] = ['watching', 'wish', 'watched'];
+      for (const key of statusKeys) {
         const list = reference[key];
         if (!Array.isArray(list)) continue;
         for (const item of list) {
@@ -429,7 +505,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         }
       }
       if (summaryMap.size === 0) return target;
-      for (const key of ['watching', 'wish', 'watched']) {
+      for (const key of statusKeys) {
         const list = target[key];
         if (!Array.isArray(list)) continue;
         for (const item of list) {
@@ -442,29 +518,36 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return target;
     }
 
-    function hasBangumiItems(payload) {
+    function hasBangumiItems(payload: RuntimePayload): boolean {
       return payload.watching.length > 0 || payload.wish.length > 0 || payload.watched.length > 0 || payload.timeline.length > 0;
     }
 
-    function renderMessage(message, tone, pulse) {
-      gridArea.innerHTML = '<div class="bangumi-message' + (tone === 'error' ? ' is-error' : '') + (pulse ? ' is-pulse' : '') + '">' + escapeHTML(message) + '</div>';
+    function renderMessage(message: string, tone?: string, pulse?: boolean) {
+      gridEl.innerHTML = '<div class="bangumi-message' + (tone === 'error' ? ' is-error' : '') + (pulse ? ' is-pulse' : '') + '">' + escapeHTML(message) + '</div>';
     }
 
-    function setFetching(isFetching) {
-      gridArea.setAttribute('aria-busy', String(isFetching));
-      gridArea.dataset.fetching = String(isFetching);
+    function setFetching(isFetching: boolean) {
+      gridEl.setAttribute('aria-busy', String(isFetching));
+      gridEl.dataset.fetching = String(isFetching);
+      if (refreshBtn) {
+        refreshBtn.disabled = isFetching;
+        refreshBtn.classList.toggle('is-loading', isFetching);
+        if (refreshLabel) {
+          refreshLabel.textContent = isFetching ? '同步中…' : '同步最新';
+        }
+      }
     }
 
-    async function requestJSON(url, signal, force = false) {
-      const response = await fetch(url, { cache: force ? 'no-store' : 'default', signal });
+    async function requestJSON(url: string, abortSignal: AbortSignal, force = false) {
+      const response = await fetch(url, { cache: force ? 'no-store' : 'default', signal: abortSignal });
       if (!response.ok) throw new Error('Request failed: ' + response.status);
       return response.json();
     }
 
-    async function fetchData(force) {
+    async function fetchData(force = false, options: { ignoreClientTtl?: boolean } = {}) {
       if (state.isFetching) return null;
 
-      if (!force) {
+      if (!force && !options.ignoreClientTtl) {
         const cached = readCache(false);
         if (cached) {
           state.data = cached;
@@ -479,13 +562,15 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
       try {
         const query = API + (force ? '?force=true' : '');
-        let payload = normalizePayload(await requestJSON(query, state.fetchAbortController.signal, force));
+        const payload = normalizePayload(await requestJSON(query, state.fetchAbortController.signal, force));
         if (!hasBangumiItems(payload)) throw new Error('Empty Bangumi payload');
 
         mergeSummaries(payload, state.data);
 
-        // 如果 API 返回的 timeline 为空或缺少预构建完整简介，尝试从静态 fallback 中补充
-        const needsFallbackEnrich = !payload.timeline.length || !hasBangumiItems(state.data);
+        // 仅在时间胶囊为空或存在缺失简介时才回退拉取静态 JSON，避免常态双倍请求
+        const allPayloadItems = [...payload.watching, ...payload.wish, ...payload.watched];
+        const missingSummary = allPayloadItems.some((item) => !item?.subject?.summary && !item?.subject?.short_summary);
+        const needsFallbackEnrich = !payload.timeline.length || missingSummary;
         if (needsFallbackEnrich) {
           try {
             const fallbackPayload = normalizePayload(await requestJSON(STATIC_FALLBACK, state.fetchAbortController.signal));
@@ -500,8 +585,8 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         saveCache(state.data);
         render();
         return state.data;
-      } catch (primaryError) {
-        if (primaryError.name === 'AbortError') return null;
+      } catch (primaryError: unknown) {
+        if (primaryError instanceof Error && primaryError.name === 'AbortError') return null;
         try {
           const payload = normalizePayload(await requestJSON(STATIC_FALLBACK, state.fetchAbortController.signal, force));
           if (!hasBangumiItems(payload)) throw new Error('Empty Bangumi fallback payload');
@@ -509,8 +594,8 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
           saveCache(state.data);
           render();
           return state.data;
-        } catch (fallbackError) {
-          if (fallbackError.name === 'AbortError') return null;
+        } catch (fallbackError: unknown) {
+          if (fallbackError instanceof Error && fallbackError.name === 'AbortError') return null;
           if (!state.data.watching.length && !state.data.wish.length && !state.data.watched.length) {
             renderMessage('无法加载数据，请检查网络连接后刷新页面', 'error');
           }
@@ -523,9 +608,9 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       }
     }
 
-    function getSupportedItems(list) {
+    function getSupportedItems(list: RuntimeItem[]): RuntimeItem[] {
       const supported = new Set(Object.values(MEDIA_SUBJECT_TYPE));
-      return Array.isArray(list) ? list.filter(item => supported.has(item?.subject?.type)) : [];
+      return Array.isArray(list) ? list.filter(item => item?.subject?.type != null && supported.has(item.subject.type)) : [];
     }
 
     function updateStats() {
@@ -553,7 +638,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
     function updateFilterCounts() {
       const loaded = hasBangumiItems(state.data);
-      const statusKeys = ['watched', 'watching', 'wish'];
+      const statusKeys: BangumiStatus[] = ['watched', 'watching', 'wish'];
 
       mediaButtons.forEach((button) => {
         const countEl = button.querySelector('.bangumi-chip-count');
@@ -562,7 +647,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
           countEl.textContent = '';
           return;
         }
-        const typeFilter = MEDIA_SUBJECT_TYPE[button.dataset.media];
+        const typeFilter = MEDIA_SUBJECT_TYPE[button.dataset.media as MediaType];
         let count = 0;
         for (const key of statusKeys) {
           const list = state.data[key] || [];
@@ -581,7 +666,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
           countEl.textContent = '';
           return;
         }
-        const list = state.data[button.dataset.status] || [];
+        const list = state.data[button.dataset.status as BangumiStatus] || [];
         const count = list.filter(item => item?.subject?.type === activeType).length;
         countEl.textContent = String(count);
       });
@@ -608,7 +693,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     function getFilteredList() {
       const source = state.data[state.status] || [];
       const typeFilter = MEDIA_SUBJECT_TYPE[state.mediaType];
-      const keyword = search.value.toLowerCase().trim();
+      const keyword = searchInput.value.toLowerCase().trim();
 
       const filtered = source
         .filter(item => item.subject?.type === typeFilter)
@@ -639,25 +724,25 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return filtered;
     }
 
-    function updateResultsMeta(total) {
-      const keyword = search.value.trim();
+    function updateResultsMeta(total: number) {
+      const keyword = searchInput.value.trim();
       const reviewedPart = state.onlyReviewed ? ' · 仅短评' : '';
       const base = MEDIA_LABEL[state.mediaType] + ' · ' + STATUS_LABEL[state.status] + reviewedPart + ' · ' + total + ' 项';
-      resultsMeta.textContent = keyword ? base + ' · 关键词「' + keyword + '」' : base;
+      metaEl.textContent = keyword ? base + ' · 关键词「' + keyword + '」' : base;
       // 同步给 h2 标题：卡片是 h3，需要有 h2 兜住层级，筛选变化时也跟着播报。
       const heading = document.getElementById('bangumi-results-heading');
-      if (heading && heading.textContent !== resultsMeta.textContent) {
-        heading.textContent = resultsMeta.textContent;
+      if (heading && heading.textContent !== metaEl.textContent) {
+        heading.textContent = metaEl.textContent;
       }
     }
 
     function getEmptyMessage() {
-      if (search.value.trim()) return '没有找到匹配的内容';
+      if (searchInput.value.trim()) return '没有找到匹配的内容';
       if (state.onlyReviewed) return '当前分类下还没有撰写短评的' + MEDIA_LABEL[state.mediaType] + '条目';
       return '当前分类下还没有' + MEDIA_LABEL[state.mediaType] + '条目';
     }
 
-    function renderStars(score) {
+    function renderStars(score: number) {
       const value = Number(score);
       if (!Number.isFinite(value) || value <= 0) return '';
       const filled = Math.max(0, Math.min(5, Math.round(value / 2)));
@@ -671,7 +756,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         '</span>';
     }
 
-    function renderTags(tags) {
+    function renderTags(tags?: RuntimeTag[]) {
       const valid = Array.isArray(tags) ? tags.filter(tag => tag && tag.name && String(tag.name).trim()) : [];
       if (!valid.length) return '';
       const list = valid.slice(0, 12);
@@ -680,7 +765,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return '<div class="bangumi-modal-tags">' + pills + extra + '</div>';
     }
 
-    function renderCard(item, index) {
+    function renderCard(item: RuntimeItem, index: number) {
       const subject = item.subject || {};
       const id = Number(item.subject_id || subject.id || 0);
       const rawNameCn = decodeHtmlEntities(subject.name_cn || '').trim();
@@ -688,9 +773,10 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       const title = escapeHTML(rawNameCn || rawName || '未命名条目');
       const image = safeImageURL(subject.images?.medium || subject.images?.common || subject.images?.large || '');
       const updated = item.updated_at ? escapeHTML(String(item.updated_at).slice(0, 10)) : '';
+      const imgAttrs = index < 5 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
       const coverHtml = image
-        ? '<img src="' + image + '" alt="' + title + '" loading="lazy" decoding="async" />'
+        ? '<img src="' + image + '" alt="' + title + '" ' + imgAttrs + ' decoding="async" />'
         : '<div class="bangumi-cover-placeholder">✦</div>';
 
       return '<article class="bangumi-card" data-card-id="' + id + '" style="--enter-index:' + index + ';">' +
@@ -704,7 +790,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         '</article>';
     }
 
-    function renderDetailModalContent(item, currentIndex, totalCount) {
+    function renderDetailModalContent(item: RuntimeItem, currentIndex: number, totalCount: number) {
       const subject = item.subject || {};
       const id = Number(item.subject_id || subject.id || 0);
       const rawNameCn = decodeHtmlEntities(subject.name_cn || '').trim();
@@ -788,7 +874,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       };
     }
 
-    function findItemInList(list, id) {
+    function findItemInList(list: RuntimeItem[], id: number) {
       for (let i = 0; i < list.length; i++) {
         const itemId = Number(list[i]?.subject_id || list[i]?.subject?.id || 0);
         if (itemId === id) return { item: list[i], index: i };
@@ -796,7 +882,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return null;
     }
 
-    function syncModalContent(id) {
+    function syncModalContent(id: number) {
       if (!modal || !modalBody || !modalFooter) return false;
       const list = getFilteredList();
       const hit = findItemInList(list, id);
@@ -805,7 +891,8 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       let total = list.length;
 
       if (!item) {
-        const fallbackList = ['watched', 'watching', 'wish'].flatMap(key => state.data[key] || []);
+        const fallbackKeys: BangumiStatus[] = ['watched', 'watching', 'wish'];
+        const fallbackList = fallbackKeys.flatMap(key => state.data[key] || []);
         const fallbackHit = findItemInList(fallbackList, id);
         if (!fallbackHit) return false;
         item = fallbackHit.item;
@@ -824,7 +911,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       return true;
     }
 
-    function openDetailModal(id, trigger) {
+    function openDetailModal(id: number, trigger?: HTMLElement | null) {
       if (!modal || !modalBody || !modalCard) return;
       if (!syncModalContent(id)) return;
       const wasHidden = modal.hidden;
@@ -873,7 +960,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       lastTrigger = null;
     }
 
-    function stepDetailModal(delta) {
+    function stepDetailModal(delta: number) {
       if (state.activeId == null) return;
       const list = getFilteredList();
       const hit = findItemInList(list, state.activeId);
@@ -914,19 +1001,20 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       if (state.pendingSubjectId == null || !hasBangumiItems(state.data)) return null;
       const targetId = state.pendingSubjectId;
       state.pendingSubjectId = null;
-      const statusesToSearch = [state.status, 'watched', 'watching', 'wish'].filter(
+      const statusesToSearch = ([state.status, 'watched', 'watching', 'wish'] as BangumiStatus[]).filter(
         (s, i, arr) => arr.indexOf(s) === i
       );
       for (const statusKey of statusesToSearch) {
         const hit = findItemInList(state.data[statusKey] || [], targetId);
         if (!hit) continue;
-        const matchedMedia = MEDIA_TYPE_BY_SUBJECT[hit.item?.subject?.type];
+        const subjectType = hit.item?.subject?.type;
+        const matchedMedia = subjectType != null ? MEDIA_TYPE_BY_SUBJECT[subjectType] : undefined;
         if (matchedMedia) state.mediaType = matchedMedia;
         state.status = statusKey;
         if (state.onlyReviewed && !decodeHtmlEntities(hit.item?.comment || '').trim()) {
           state.onlyReviewed = false;
         }
-        search.value = '';
+        searchInput.value = '';
         syncControls();
         return targetId;
       }
@@ -936,18 +1024,18 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     function renderCollection() {
       const autoOpenId = resolvePendingSubject();
       updateFilterCounts();
-      gridArea.dataset.media = state.mediaType;
+      gridEl.dataset.media = state.mediaType;
       const list = getFilteredList();
       updateResultsMeta(list.length);
 
       if (!list.length) {
-        gridArea.innerHTML = '<div class="bangumi-message">' + escapeHTML(getEmptyMessage()) + '</div>';
+        gridEl.innerHTML = '<div class="bangumi-message">' + escapeHTML(getEmptyMessage()) + '</div>';
         return;
       }
 
-      gridArea.innerHTML = list.map((item, index) => renderCard(item, index)).join('');
+      gridEl.innerHTML = list.map((item, index) => renderCard(item, index)).join('');
       if (autoOpenId != null) {
-        const trigger = gridArea.querySelector('[data-open-id="' + autoOpenId + '"]');
+        const trigger = gridEl.querySelector('[data-open-id="' + autoOpenId + '"]');
         openDetailModal(autoOpenId, trigger instanceof HTMLElement ? trigger : undefined);
       } else if (state.activeId != null && modal && !modal.hidden) {
         syncModalContent(state.activeId);
@@ -963,7 +1051,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         return;
       }
 
-      const actionColorMap = {
+      const actionColorMap: Record<string, string> = {
         '在玩': 'var(--sl-color-accent-high)',
         '在看': 'var(--sl-color-accent-high)',
         '在读': 'var(--sl-color-accent-high)',
@@ -1032,10 +1120,14 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
 
       timelineArea.innerHTML = itemsHtml;
 
-      if (typeof window.refreshFloralVine === 'function') {
-        window.refreshFloralVine(timelineArea);
-      } else if (typeof window.bindFloralVines === 'function') {
-        window.bindFloralVines();
+      const w = window as unknown as {
+        refreshFloralVine?: (el: HTMLElement) => void;
+        bindFloralVines?: () => void;
+      };
+      if (typeof w.refreshFloralVine === 'function') {
+        w.refreshFloralVine(timelineArea);
+      } else if (typeof w.bindFloralVines === 'function') {
+        w.bindFloralVines();
       }
     }
 
@@ -1045,15 +1137,16 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       renderTimeline();
     }
 
-    function setMediaType(type) {
-      if (!Object.prototype.hasOwnProperty.call(MEDIA_SUBJECT_TYPE, type)) return;
+    function setMediaType(type: string | undefined) {
+      if (!type || !Object.prototype.hasOwnProperty.call(MEDIA_SUBJECT_TYPE, type)) return;
+      const nextMedia = type as MediaType;
       closeDetailModal(false);
-      state.mediaType = type;
+      state.mediaType = nextMedia;
       state.onlyReviewed = false;
-      const typeFilter = MEDIA_SUBJECT_TYPE[type];
+      const typeFilter = MEDIA_SUBJECT_TYPE[nextMedia];
       const currentSlice = (state.data[state.status] || []).filter(item => item?.subject?.type === typeFilter);
       if (hasBangumiItems(state.data) && currentSlice.length === 0) {
-        const fallbackStatus = ['watched', 'watching', 'wish'].find(
+        const fallbackStatus = (['watched', 'watching', 'wish'] as BangumiStatus[]).find(
           s => (state.data[s] || []).some(item => item?.subject?.type === typeFilter)
         );
         if (fallbackStatus) {
@@ -1065,27 +1158,31 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       renderCollection();
     }
 
-    function setStatus(status) {
-      if (!Object.prototype.hasOwnProperty.call(STATUS_LABEL, status)) return;
+    function setStatus(status: string | undefined) {
+      if (!status || !Object.prototype.hasOwnProperty.call(STATUS_LABEL, status)) return;
       closeDetailModal(false);
-      state.status = status;
+      state.status = status as BangumiStatus;
       syncControls();
       writeQueryState();
       renderCollection();
     }
 
-    function setSort(sort) {
-      if (!Object.prototype.hasOwnProperty.call(VALID_SORT, sort)) return;
+    function setSort(sort: string | undefined) {
+      if (!sort || !Object.prototype.hasOwnProperty.call(VALID_SORT, sort)) return;
       closeDetailModal(false);
-      state.sortBy = sort;
+      state.sortBy = sort as SortKey;
       syncControls();
       writeQueryState();
       renderCollection();
     }
 
-    mediaButtons.forEach(button => button.addEventListener('click', () => setMediaType(button.dataset.media)));
-    statusButtons.forEach(button => button.addEventListener('click', () => setStatus(button.dataset.status)));
-    sortButtons.forEach(button => button.addEventListener('click', () => setSort(button.dataset.sort)));
+    mediaButtons.forEach(button => button.addEventListener('click', () => setMediaType(button.dataset.media), { signal }));
+    statusButtons.forEach(button => button.addEventListener('click', () => setStatus(button.dataset.status), { signal }));
+    sortButtons.forEach(button => button.addEventListener('click', () => setSort(button.dataset.sort), { signal }));
+    refreshBtn?.addEventListener('click', () => {
+      if (refreshBtn.disabled || state.isFetching) return;
+      void fetchData(true);
+    }, { signal });
     reviewedToggle?.addEventListener('click', () => {
       if (reviewedToggle.disabled) return;
       closeDetailModal(false);
@@ -1093,16 +1190,16 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
       syncControls();
       writeQueryState();
       renderCollection();
-    });
+    }, { signal });
 
-    gridArea.addEventListener('click', (event) => {
+    gridEl.addEventListener('click', (event) => {
       if (!(event.target instanceof Element)) return;
-      const trigger = event.target.closest('[data-open-id]');
+      const trigger = event.target.closest<HTMLElement>('[data-open-id]');
       if (!trigger) return;
       const nextId = Number(trigger.dataset.openId);
       if (!nextId) return;
       openDetailModal(nextId, trigger);
-    });
+    }, { signal });
 
     modal?.addEventListener('click', (event) => {
       if (!(event.target instanceof Element)) return;
@@ -1115,9 +1212,9 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         const delta = Number(stepBtn.getAttribute('data-modal-step'));
         if (delta) stepDetailModal(delta);
       }
-    });
+    }, { signal });
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (!modal || modal.hidden) return;
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1129,7 +1226,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         event.preventDefault();
         stepDetailModal(1);
       } else if (event.key === 'Tab' && modalCard) {
-        const items = [...modalCard.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        const items = [...modalCard.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
           .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
         const first = items[0] ?? modalCard;
         const last = items.at(-1) ?? modalCard;
@@ -1141,45 +1238,52 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
         }
       }
     };
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, { signal });
 
-    search.addEventListener('input', () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => {
+    searchInput.addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => {
         closeDetailModal(false);
         writeQueryState();
         renderCollection();
       }, 180);
-    });
+    }, { signal });
 
-    (async () => {
-      readQueryState();
-      syncControls();
-      const cached = readCache(true);
-      if (cached) {
-        state.data = cached;
-        render();
-        void fetchData(true);
-      } else {
-        renderMessage('加载中...', 'muted', true);
-        await fetchData(true);
+    readQueryState();
+    syncControls();
+    const freshCache = readCache(false);
+    const staleCache = freshCache || readCache(true);
+    if (staleCache) {
+      state.data = staleCache;
+      render();
+      if (!freshCache) {
+        void fetchData(false, { ignoreClientTtl: true });
       }
-    })();
-    
-    document.addEventListener('astro:before-swap', () => {
-      clearTimeout(searchTimer);
+    } else {
+      renderMessage('加载中...', 'muted', true);
+      void fetchData(false, { ignoreClientTtl: true });
+    }
+
+    disposeBangumi = () => {
+      window.clearTimeout(searchTimer);
       state.fetchAbortController?.abort();
-      document.removeEventListener('keydown', onKeyDown);
+      lifecycle.abort();
       closeDetailModal(false, false);
       modal?.remove();
-    }, { once: true });
-    })();
+    };
+    }
+
+    document.addEventListener('astro:before-swap', () => {
+      disposeBangumi?.();
+      disposeBangumi = undefined;
+    });
+    document.addEventListener('astro:page-load', mountBangumiPage);
   </script>
 </StarlightPage>
 
 <style is:global>
   /* 覆盖 Starlight splash 页默认的 --sl-content-width (67.5rem)，让 /anime 舒展呈现双栏卡片布局 */
-  .content-panel:has(.bangumi-page) > .sl-container {
+  .page[data-page-layout="splash-wide"] .content-panel > .sl-container {
     max-width: min(84rem, 100%);
   }
 
@@ -1479,6 +1583,27 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     color: var(--sl-color-accent);
   }
 
+  .bangumi-refresh-btn {
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+  }
+
+  .bangumi-refresh-btn:disabled {
+    opacity: 0.72;
+    cursor: progress;
+  }
+
+  .bangumi-refresh-icon {
+    display: inline-block;
+    color: var(--sl-color-accent);
+    line-height: 1;
+  }
+
+  .bangumi-refresh-btn.is-loading .bangumi-refresh-icon {
+    animation: floral-spin 1.1s linear infinite;
+  }
+
   /* 自我介绍 Bio 面板：左细线诗意引言排版 */
   .bangumi-user-intro-panel {
     padding: 0.65rem 1rem;
@@ -1757,6 +1882,9 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     flex-direction: column;
     overflow: hidden;
     min-width: 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 290px;
+    contain: layout style paint;
     animation: floral-bloom 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
     animation-delay: calc(min(var(--enter-index, 0), 12) * 20ms);
     transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
@@ -1985,7 +2113,16 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     position: absolute;
     inset: 0;
     background: rgba(15, 23, 42, 0.42);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  @media (max-width: 49.999rem), (prefers-reduced-transparency: reduce) {
+    .bangumi-modal-scrim {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(15, 23, 42, 0.58);
+    }
   }
 
   :root[data-theme="dark"] .bangumi-modal-scrim {
@@ -2439,6 +2576,7 @@ import { MEDIA_SUBJECT_TYPE, MEDIA_LABEL, STATUS_LABEL } from '../utils/bangumi'
     .bangumi-pill,
     .bangumi-sort-pill,
     .bangumi-toggle-chip,
+    .bangumi-refresh-btn.is-loading .bangumi-refresh-icon,
     .bangumi-message.is-pulse::before {
       animation: none !important;
       transition: none !important;

@@ -100,6 +100,8 @@ let commitArchivePayload: {
   counts: Record<string, number>;
   earliest: string;
   latest: string;
+  recentStart: string;
+  recentEnd: string;
   max: number;
 } | null = null;
 
@@ -120,7 +122,7 @@ if (sortedDates.length > 0) {
   recentCommitTotal = recentWindow.total;
   recentRangeLabel = recentWindow.rangeLabel;
 
-  // 展开态数据：首屏仅传紧凑 JSON，点击展开时按需构建历年 DOM
+  // 展开态与近期格阵数据：首屏仅传紧凑 JSON，由前端一次性构建 DOM 节点以大幅压缩首页 HTML
   for (const count of commitCounts.values()) {
     allCommitTotal += count;
   }
@@ -129,6 +131,8 @@ if (sortedDates.length > 0) {
     counts: historicalCommits as Record<string, number>,
     earliest: earliestStr,
     latest: latestStr,
+    recentStart: recentCommitDays[0]?.date ?? recentStartStr,
+    recentEnd: recentCommitDays[recentCommitDays.length - 1]?.date ?? latestStr,
     max: globalMaxCount,
   };
 }
@@ -258,21 +262,17 @@ if (sortedDates.length > 0) {
           {
             recentCommitDays.length > 0 ? (
               <>
-                <!-- 默认折叠视图：近 12 个月 -->
+                <!-- 默认折叠视图：近 12 个月（由前端从紧凑 JSON 构建格阵，避免首页 HTML 携带 371 个重复节点） -->
                 <div class="home-commit-recent" id="home-commit-recent">
                   <div
                     class="home-commit-wall"
+                    id="home-commit-recent-wall"
                     role="img"
                     aria-label={`近 12 个月 Git 提交记录: ${recentCommitTotal} commits (${recentRangeLabel})`}
-                  >
-                    {recentCommitDays.map((day) => (
-                      <span
-                        class="home-commit-cell"
-                        data-level={day.level > 0 ? day.level : undefined}
-                        title={`${day.date}: ${day.count} commit${day.count === 1 ? "" : "s"}`}
-                      />
-                    ))}
-                  </div>
+                  ></div>
+                  <noscript>
+                    <p class="home-commit-empty">近 12 个月共 {recentCommitTotal} 次提交 ({recentRangeLabel})</p>
+                  </noscript>
                 </div>
 
                 <!-- 展开视图：点击后由前端从紧凑 JSON 按需水合历年格阵，避免首屏携带上千个隐藏节点 -->
@@ -349,6 +349,8 @@ if (sortedDates.length > 0) {
       counts: Record<string, number>;
       earliest: string;
       latest: string;
+      recentStart: string;
+      recentEnd: string;
       max: number;
     };
 
@@ -364,17 +366,47 @@ if (sortedDates.length > 0) {
       return `${year}-${month}-${day}`;
     }
 
+    function readArchivePayload(): ArchivePayload | null {
+      const dataEl = document.getElementById("home-commit-archive-data");
+      if (!dataEl?.textContent) return null;
+      try {
+        return JSON.parse(dataEl.textContent) as ArchivePayload;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderCommitRecent(recentEl: HTMLElement) {
+      const wallEl = recentEl.querySelector<HTMLElement>("#home-commit-recent-wall");
+      if (!wallEl || wallEl.dataset.rendered === "true") return;
+      const payload = readArchivePayload();
+      if (!payload) return;
+
+      const counts = payload.counts || {};
+      const maxCount = Math.max(Number(payload.max) || 1, 1);
+      const startDate = parseLocalDateStr(payload.recentStart);
+      const endDate = parseLocalDateStr(payload.recentEnd);
+      const wallFrag = document.createDocumentFragment();
+
+      for (const day = new Date(startDate); day <= endDate; day.setDate(day.getDate() + 1)) {
+        const date = formatLocalDate(day);
+        const count = counts[date] || 0;
+        const level = count === 0 ? 0 : Math.max(1, Math.ceil((count / maxCount) * 4));
+        const cell = document.createElement("span");
+        cell.className = "home-commit-cell";
+        if (level > 0) cell.setAttribute("data-level", String(level));
+        cell.title = `${date}: ${count} commit${count === 1 ? "" : "s"}`;
+        wallFrag.appendChild(cell);
+      }
+
+      wallEl.replaceChildren(wallFrag);
+      wallEl.dataset.rendered = "true";
+    }
+
     function renderCommitArchive(archiveEl: HTMLElement) {
       if (archiveEl.dataset.rendered === "true") return;
-      const dataEl = document.getElementById("home-commit-archive-data");
-      if (!dataEl?.textContent) return;
-
-      let payload: ArchivePayload;
-      try {
-        payload = JSON.parse(dataEl.textContent) as ArchivePayload;
-      } catch {
-        return;
-      }
+      const payload = readArchivePayload();
+      if (!payload) return;
 
       const counts = payload.counts || {};
       const sortedDates = Object.keys(counts).sort();
@@ -451,6 +483,7 @@ if (sortedDates.length > 0) {
       const archiveEl = document.getElementById("home-commit-archive");
       const rangeEl = document.getElementById("home-commit-range");
       if (!toggle || !card || !recentEl || !archiveEl) return;
+      renderCommitRecent(recentEl);
       if (toggle.dataset.bound === "true") return;
       toggle.dataset.bound = "true";
 
@@ -594,10 +627,9 @@ if (sortedDates.length > 0) {
       width: 100%;
       max-width: 58rem;
       padding: 0.95rem 1.6rem;
-      background: color-mix(in srgb, var(--sl-color-accent) 4%, transparent);
+      background: color-mix(in srgb, var(--sl-color-accent) 4%, var(--sl-color-bg));
       border: 1px solid var(--sl-color-gray-6);
       border-radius: 1rem;
-      backdrop-filter: blur(8px);
       flex-wrap: wrap;
     }
 
@@ -614,7 +646,7 @@ if (sortedDates.length > 0) {
       overflow: hidden;
       border: 2px solid var(--sl-color-accent);
       box-shadow: 0 0 16px color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
-      transition: all 0.3s ease;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
       flex-shrink: 0;
       display: block;
       cursor: pointer;
@@ -776,7 +808,7 @@ if (sortedDates.length > 0) {
       padding: 0.9rem 0.5rem;
       border-bottom: 1px solid color-mix(in srgb, var(--sl-color-gray-6) 60%, transparent);
       text-decoration: none !important;
-      transition: all 0.22s ease;
+      transition: background-color 0.22s ease, padding-inline 0.22s ease, transform 0.22s ease;
       border-radius: 0.5rem;
     }
 
@@ -1000,6 +1032,7 @@ if (sortedDates.length > 0) {
       grid-auto-flow: column;
       grid-auto-columns: 10px;
       gap: 3px;
+      min-height: 94px;
       overflow-x: auto;
       padding-bottom: 0.35rem;
     }
@@ -1015,7 +1048,7 @@ if (sortedDates.length > 0) {
       border-radius: 2px;
     }
 
-    .home-commit-cell,
+    .home-commit-recent :global(.home-commit-cell),
     .home-commit-archive :global(.home-commit-cell) {
       width: 10px;
       height: 10px;
@@ -1023,19 +1056,19 @@ if (sortedDates.length > 0) {
       background: var(--sl-color-gray-6);
     }
 
-    .home-commit-cell[data-level="1"],
+    .home-commit-recent :global(.home-commit-cell[data-level="1"]),
     .home-commit-archive :global(.home-commit-cell[data-level="1"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
     }
-    .home-commit-cell[data-level="2"],
+    .home-commit-recent :global(.home-commit-cell[data-level="2"]),
     .home-commit-archive :global(.home-commit-cell[data-level="2"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
     }
-    .home-commit-cell[data-level="3"],
+    .home-commit-recent :global(.home-commit-cell[data-level="3"]),
     .home-commit-archive :global(.home-commit-cell[data-level="3"]) {
       background: color-mix(in srgb, var(--sl-color-accent) 80%, transparent);
     }
-    .home-commit-cell[data-level="4"],
+    .home-commit-recent :global(.home-commit-cell[data-level="4"]),
     .home-commit-archive :global(.home-commit-cell[data-level="4"]) {
       background: var(--sl-color-accent);
       box-shadow: 0 0 6px var(--sl-color-accent);
@@ -1099,7 +1132,7 @@ if (sortedDates.length > 0) {
       line-height: 1.35;
       text-decoration: none;
       border-bottom: 1px solid transparent;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
     }
 
     .home-tag[data-level="1"] { --tag-color: var(--sl-color-gray-3); }

@@ -7,7 +7,7 @@ import path from "node:path";
 
 const USER_ID = "duskydream";
 const BASE = `https://api.bgm.tv/v0/users/${USER_ID}/collections`;
-const LIMIT = 30;
+const LIMIT = 50;
 const DEBUG_MAX_BODY = 400;
 
 function truncateForDebug(value) {
@@ -26,6 +26,9 @@ function slimItem(item) {
   if (!item || typeof item !== "object") return item;
   const subject = item.subject ?? {};
   const medium = subject.images?.medium || subject.images?.common || subject.images?.large || "";
+  const large = subject.images?.large || subject.images?.common || medium || "";
+  const summary = typeof subject.summary === "string" ? subject.summary : "";
+  const shortSummary = typeof subject.short_summary === "string" ? subject.short_summary : "";
 
   return {
     subject_id: item.subject_id ?? subject.id,
@@ -38,9 +41,12 @@ function slimItem(item) {
       name_cn: subject.name_cn ?? "",
       type: subject.type,
       score: subject.score ?? 0,
-      summary: subject.summary ?? "",
-      short_summary: subject.short_summary ?? "",
-      images: medium ? { medium } : {},
+      ...(summary ? { summary } : {}),
+      ...(!summary && shortSummary ? { short_summary: shortSummary } : {}),
+      images: {
+        ...(medium ? { medium } : {}),
+        ...(large && large !== medium ? { large } : {}),
+      },
       // renderTags 只看 tag.name 与前 5 项，但用 tags.length 显示 “+N”，
       // 所以保留整个数组的长度、每个元素只留 name。
       tags: Array.isArray(subject.tags)
@@ -50,22 +56,47 @@ function slimItem(item) {
   };
 }
 
+async function fetchCollectionPage(type, page) {
+  const url = `${BASE}?type=${type}&limit=${LIMIT}&offset=${(page - 1) * LIMIT}`;
+  const res = await fetch(url, {
+    headers: { "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)" },
+  });
+
+  if (!res.ok) {
+    const detail = truncateForDebug(await res.text());
+    throw new Error(`Bangumi upstream ${res.status} for type=${type} page=${page}: ${detail}`);
+  }
+
+  return res.json();
+}
+
 async function fetchCollection(type) {
-  let page = 1;
-  const all = [];
+  const firstJson = await fetchCollectionPage(type, 1);
+  const firstData = Array.isArray(firstJson.data) ? firstJson.data : [];
+  if (firstData.length === 0) return [];
 
-  while (true) {
-    const url = `${BASE}?type=${type}&limit=${LIMIT}&offset=${(page - 1) * LIMIT}`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": "ShepherdBlog/1.0 (+github.com/Duskydream)" },
-    });
+  const all = [...firstData];
+  if (firstData.length < LIMIT) return all;
 
-    if (!res.ok) {
-      const detail = truncateForDebug(await res.text());
-      throw new Error(`Bangumi upstream ${res.status} for type=${type} page=${page}: ${detail}`);
+  const total = typeof firstJson.total === "number" && firstJson.total > 0 ? firstJson.total : 0;
+  if (total > 0) {
+    const totalPages = Math.ceil(total / LIMIT);
+    if (totalPages > 1) {
+      const remaining = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) => fetchCollectionPage(type, i + 2)),
+      );
+      for (const pageJson of remaining) {
+        if (Array.isArray(pageJson.data) && pageJson.data.length > 0) {
+          all.push(...pageJson.data);
+        }
+      }
     }
+    return all;
+  }
 
-    const json = await res.json();
+  let page = 2;
+  while (true) {
+    const json = await fetchCollectionPage(type, page);
     if (!json.data || json.data.length === 0) break;
     all.push(...json.data);
     if (json.data.length < LIMIT) break;
@@ -196,7 +227,7 @@ async function main() {
     for (const key of ["watching", "wish", "watched"]) {
       if (Array.isArray(data[key])) data[key] = data[key].map(slimItem);
     }
-    const after = `${JSON.stringify(data, null, 2)}\n`;
+    const after = JSON.stringify(data);
     await fs.writeFile(jsonPath, after, "utf-8");
     console.log(
       `[bangumi] slim-only: ${(before.length / 1024).toFixed(1)} KB -> ${(after.length / 1024).toFixed(1)} KB`,

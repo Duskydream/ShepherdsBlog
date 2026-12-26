@@ -405,7 +405,7 @@ export function bindFloralVines() {
         if (drawer) {
           drawer
             .querySelectorAll<HTMLElement>("[data-floral-vine]")
-            .forEach((el) => scheduleContainerRedraw(el, true));
+            .forEach((el) => scheduleContainerRedraw(el, false));
         }
       }
     });

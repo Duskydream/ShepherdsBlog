@@ -2,9 +2,18 @@
 import MobileTableOfContents from "virtual:starlight/components/MobileTableOfContents";
 import Sidebar from "./Sidebar.astro";
 import Floral from "./Floral.astro";
+
+const template = Astro.locals.starlightRoute?.entry?.data?.template ?? "doc";
+const rawPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const pageLayout =
+  template === "splash"
+    ? rawPath === "/" || rawPath === "/anime"
+      ? "splash-wide"
+      : "splash-index"
+    : "doc";
 ---
 
-<div class="page sl-flex">
+<div class="page sl-flex" data-page-layout={pageLayout}>
   <div class="reading-progress" aria-hidden="true"></div>
   <header class="header" transition:name="site-header" transition:animate="none">
     <slot name="header" />
@@ -61,7 +70,16 @@ import Floral from "./Floral.astro";
       border-bottom: 1px solid var(--sl-color-hairline-shade);
       padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
       background-color: var(--sl-color-bg-nav);
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    @media (max-width: 49.999rem), (prefers-reduced-transparency: reduce) {
+      .header {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: var(--sl-color-bg);
+      }
     }
 
     .main-frame {
@@ -105,20 +123,20 @@ import Floral from "./Floral.astro";
     }
 
     /* 标准 splash 索引/展示页：统一收束至 index 宽度（68rem），使 SiteFooter 与正文严格齐宽 */
-    :global(.content-panel:has(.sl-markdown-content > .not-content)) {
+    .page[data-page-layout^="splash"] :global(.content-panel) {
       max-width: min(var(--hananiwa-width-index, 68rem), 100%);
       padding-inline: 1.25rem;
     }
 
     /* 宽屏 splash 页（首页 / 鉴赏页）：扩展至 wide 宽度（84rem） */
-    :global(.content-panel:has(.sl-markdown-content > :is(.home-dashboard, .bangumi-page).not-content)) {
+    .page[data-page-layout="splash-wide"] :global(.content-panel) {
       max-width: min(var(--hananiwa-width-wide, 84rem), 100%);
       padding-inline: 1rem;
     }
 
     @media (max-width: 50rem) {
       :global(.content-panel),
-      :global(.content-panel:has(.sl-markdown-content > .not-content)) {
+      .page[data-page-layout^="splash"] :global(.content-panel) {
         padding: 0.85rem 0.85rem 3rem;
       }
     }
@@ -182,7 +200,6 @@ import Floral from "./Floral.astro";
       display: block;
       width: 100%;
       height: 100%;
-      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sl-color-accent) 24%, transparent));
     }
 
     .drawer-decor :global(.lily-ornament .draw) {
@@ -329,9 +346,7 @@ import Floral from "./Floral.astro";
       height: 2.5rem;
       border-radius: 50%;
       border: 1px solid color-mix(in srgb, var(--sl-color-accent) 32%, var(--sl-color-gray-5));
-      background: color-mix(in srgb, var(--sl-color-bg) 88%, transparent);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: color-mix(in srgb, var(--sl-color-bg) 95%, transparent);
       color: var(--sl-color-gray-2);
       box-shadow: 0 6px 20px color-mix(in srgb, var(--sl-color-accent) 14%, rgba(0, 0, 0, 0.14));
       display: inline-flex;
