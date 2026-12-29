@@ -298,9 +298,40 @@
    Documentation-First Mode
 ========================================= */
 
-/* 1. 舞台眩光 Hover (Spotlight Glow on Links) */
-body .sl-markdown-content a:not([href^="#"]) {
-  transition: color 0.2s ease-in-out;
+/* 1. 舞台眩光 Hover & 花庭渐变下划线 (与 /about 正文超链接一致，兼容多行折行) */
+body .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)) {
+  color: var(--sl-color-accent-high);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.05em 0.1em;
+  border-radius: 0.25em;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--sl-color-accent) 60%, transparent) 15%,
+    color-mix(in srgb, var(--sl-color-accent) 60%, transparent) 85%,
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: color 0.2s ease, background-color 0.2s ease, background-image 0.2s ease, background-size 0.2s ease;
+}
+
+body .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)):hover {
+  color: var(--sl-color-accent-high);
+  background-color: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--sl-color-accent) 15%,
+    var(--sl-color-accent) 85%,
+    transparent
+  );
+  background-size: 100% 2px;
 }
 
 /* =========================================

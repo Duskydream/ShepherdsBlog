@@ -9,11 +9,6 @@ tags:
 categories:
   - Thoughts
 ---
+# \_the-beginning-of-my-20s
 ![img](https://pic1.imgdb.cn/i/034HC8xfJdk5i0JelBlVVz.jpg)
-
-# 1、Encoder-Only?
-写于 12.10 晚
-当进行长久的自我审视时，我所觉察的
-
-# 2、Auld Lang Syne
 
