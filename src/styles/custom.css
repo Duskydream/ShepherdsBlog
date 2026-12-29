@@ -298,8 +298,8 @@
    Documentation-First Mode
 ========================================= */
 
-/* 1. 舞台眩光 Hover & 花庭渐变下划线 (与 /about 正文超链接一致，兼容多行折行) */
-body .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)) {
+/* 1. 舞台眩光 Hover & 花庭渐变下划线 (仅作用于文章/笔记/日志正文，与 /about 超链接一致，兼容多行折行) */
+body .page[data-page-layout="doc"] .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)):not(:where(.not-content *)) {
   color: var(--sl-color-accent-high);
   text-decoration: none;
   font-weight: 600;
@@ -321,7 +321,7 @@ body .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-b
   transition: color 0.2s ease, background-color 0.2s ease, background-image 0.2s ease, background-size 0.2s ease;
 }
 
-body .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)):hover {
+body .page[data-page-layout="doc"] .sl-markdown-content a:not([href^="#"]):not(.sl-anchor-link):not(.sl-link-button):not(.home-quick-pill):not(:has(> img)):not(:where(.not-content *)):hover {
   color: var(--sl-color-accent-high);
   background-color: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
   background-image: linear-gradient(
