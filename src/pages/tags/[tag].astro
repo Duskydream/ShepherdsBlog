@@ -30,25 +30,13 @@ const { posts } = Astro.props;
   <section class="tag-page not-content">
     <header class="tag-page-head">
       <div class="tag-page-top">
-        <div class="tag-page-eyebrow">
-          <span class="tag-page-eyebrow-dot" aria-hidden="true"></span>
-          <span class="tag-page-eyebrow-text">TAGS</span>
-        </div>
-        <a href="/tags/" class="tag-back-link">← 全部标签</a>
+        <a href="/tags/" class="tag-back-link">← 标签</a>
       </div>
       <h1>#{tag}</h1>
-      <p class="tag-page-desc">共 {posts.length} 篇文章</p>
+      <p class="tag-page-desc">{posts.length} 篇</p>
     </header>
 
     <div class="tag-timeline hananiwa-surface">
-      <div class="tag-timeline-head">
-        <div class="tag-timeline-title">
-          <span class="tag-timeline-dot" aria-hidden="true"></span>
-          <span class="tag-timeline-en">TAG ARCHIVE</span>
-          <span class="tag-timeline-zh">标签归档</span>
-        </div>
-        <span class="tag-count">{posts.length} 篇</span>
-      </div>
       <div class="timeline-body">
         <ContentTimeline posts={posts} />
       </div>

@@ -232,13 +232,14 @@ export function initArticleReading() {
     notice.className = "reading-resume";
     notice.setAttribute("role", "status");
     const label = document.createElement("span");
-    label.textContent = `上次读到约 ${Math.round(bookmark.ratio * 100)}% · 进度仅保存在本机`;
+    label.textContent = `上次读到 ${Math.round(bookmark.ratio * 100)}%`;
     const resume = document.createElement("button");
     resume.type = "button";
-    resume.textContent = "继续阅读";
+    resume.textContent = "继续";
     const dismiss = document.createElement("button");
     dismiss.type = "button";
-    dismiss.textContent = "忽略";
+    dismiss.textContent = "×";
+    dismiss.setAttribute("aria-label", "忽略阅读进度");
     notice.append(label, resume, dismiss);
     title.append(notice);
     resume.addEventListener("click", () => {

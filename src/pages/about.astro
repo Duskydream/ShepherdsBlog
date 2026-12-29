@@ -1,77 +1,13 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import LilyOrnament from "../components/LilyOrnament.astro";
 import Floral from "../components/Floral.astro";
 import imageManifest from "../data/image-manifest.json";
 
-// 头像与二维码原图分别是 800×800（278 KB）和竖版大图，这里换成 scripts/build-images.mjs
-// 生成的本地 WebP 变体：实际显示只有 68px / 170px。
 const USER_AVATAR_URL = "https://pic1.imgdb.cn/item/65c1c9269f345e8d03080e8d.jpg";
-const WECHAT_QR_URL = "https://pic1.imgdb.cn/i/034IJ9x5hhAP5kGdKSrV7l.jpg";
 const USER_AVATAR = imageManifest[USER_AVATAR_URL];
-const WECHAT_QR = imageManifest[WECHAT_QR_URL];
 
-const socialLinks = [
-  {
-    name: "GitHub",
-    url: "https://github.com/Duskydream",
-    icon: "github",
-    desc: "@Duskydream",
-  },
-  {
-    name: "Email",
-    url: "mailto:lxzm1211@outlook.com",
-    icon: "email",
-    desc: "lxzm1211@outlook.com",
-  },
-  {
-    name: "Telegram",
-    url: "https://t.me/inorinohananiwa",
-    icon: "telegram",
-    desc: "@inorinohananiwa",
-  },
-  {
-    name: "X (Twitter)",
-    url: "https://x.com/Lxzm1211",
-    icon: "x",
-    desc: "@Lxzm1211",
-  },
-  {
-    name: "Bilibili",
-    url: "https://space.bilibili.com/198625051",
-    icon: "bilibili",
-    desc: "198625051",
-  },
-  {
-    name: "Bangumi",
-    url: "https://bgm.tv/user/duskydream",
-    icon: "bangumi",
-    desc: "@duskydream",
-  },
-  {
-    name: "微信公众号",
-    url: "#wechat-card",
-    icon: "wechat",
-    desc: "扫码关注微信公众号",
-  },
-  {
-    name: "RSS Feed",
-    url: "/rss.xml",
-    icon: "rss",
-    desc: "rss.xml",
-  },
-];
-
-const colophonData = [
-  { label: "FRAMEWORK", value: "Astro 6 · Starlight" },
-  { label: "LANGUAGE", value: "TypeScript" },
-  { label: "HOSTING", value: "Tencent Cloud EdgeOne / Cloudflare" },
-  { label: "BACKEND / API", value: "EdgeOne Functions · Git Commits · Bangumi API" },
-  { label: "STYLING", value: "Starlight Rapide · Custom CSS · KaTeX" },
-  { label: "TYPOGRAPHY", value: "Songti SC · Source Han Serif SC · JetBrains Mono" },
-  { label: "LICENSE", value: "CC BY-NC-SA 4.0" },
-  { label: "DOMAINS", value: "lxzm.space" },
-];
+const SPARK =
+  "M 0 -9 C 1.2 -3 3 -1.2 9 0 C 3 1.2 1.2 3 0 9 C -1.2 3 -3 1.2 -9 0 C -3 -1.2 -1.2 -3 0 -9 Z";
 ---
 
 <StarlightPage
@@ -89,20 +25,12 @@ const colophonData = [
       <div class="about-stardust"></div>
       <div class="about-glow-orb about-glow-orb-1"></div>
       <div class="about-glow-orb about-glow-orb-2"></div>
-      <div class="about-lily-backdrop">
-        <LilyOrnament id="about-lily" />
-      </div>
     </div>
 
     <div class="about-container">
       <!-- 顶部标头区域 -->
       <header class="about-header">
-        <div class="about-eyebrow">
-          <span class="about-eyebrow-dot" aria-hidden="true"></span>
-          <span class="about-eyebrow-text">ABOUT</span>
-        </div>
         <h1 class="about-title">关于</h1>
-        <p class="about-subtitle">关于我，也关于这个站点</p>
       </header>
 
       <!-- 双栏核心内容 -->
@@ -125,7 +53,7 @@ const colophonData = [
             </div>
             <div class="about-author-titles">
               <span class="about-author-name">Shepherd <span class="about-author-alias">(Lxzm)</span></span>
-              <span class="about-author-role">AI Undergraduate · 思考者 · 写作者</span>
+              <span class="about-author-role">AI Undergraduate</span>
             </div>
           </div>
 
@@ -167,7 +95,7 @@ const colophonData = [
             </p>
 
             <blockquote>
-              <p>信じて 祈って 雪解けを待つように</p>
+              <p>信じて、祈って、雪解けを待つように</p>
             </blockquote>
 
             <p>
@@ -177,106 +105,203 @@ const colophonData = [
               <a href="mailto:lxzm1211@outlook.com" target="_blank" rel="noopener noreferrer">欢迎来信</a>
             </p>
           </article>
-
-          <!-- 社交外链胶囊群 -->
-          <div class="about-social-group">
-            <div class="about-social-title">
-              <Floral variant="bloom" size="0.62rem" class="about-social-dot" />
-              <span>CONNECT &amp; LINKS</span>
-            </div>
-            <div class="about-pills">
-              {socialLinks.map((item) => (
-                <a
-                  href={item.url}
-                  target={item.url.startsWith("http") ? "_blank" : undefined}
-                  rel={item.url.startsWith("http") ? "noopener noreferrer" : undefined}
-                  class="about-pill"
-                  title={item.desc}
-                >
-                  {item.icon === "github" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-                  )}
-                  {item.icon === "email" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
-                  )}
-                  {item.icon === "telegram" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="m20.665 3.717-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.67c.458 0 .66-.21.916-.457l2.199-2.138 4.574 3.379c.844.464 1.45.225 1.66-.785l3.003-14.146c.308-1.233-.472-1.792-1.515-1.32z"/></svg>
-                  )}
-                  {item.icon === "x" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                  )}
-                  {item.icon === "bilibili" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386z"/></svg>
-                  )}
-                  {item.icon === "bangumi" && (
-                    <span class="about-icon-text">Bgm</span>
-                  )}
-                  {item.icon === "wechat" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color: #07c160;"><path d="M8.691 2.188C3.891 2.188 0 5.478 0 9.53c0 2.212 1.17 4.203 3.002 5.552L2.08 18.07c-.114.338.163.666.502.589l3.524-.803c.828.232 1.697.358 2.585.358.261 0 .52-.012.777-.034-.23-.654-.36-1.353-.36-2.079 0-3.799 3.824-6.88 8.541-6.88.423 0 .838.026 1.246.074C18.067 5.093 13.805 2.188 8.691 2.188zm-2.39 4.39a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm4.782 0a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm6.544 3.723c-4.04 0-7.315 2.766-7.315 6.178 0 1.865.986 3.542 2.529 4.679l-.776 2.521c-.097.285.138.562.423.497l2.97-.677c.697.195 1.43.302 2.179.302 4.04 0 7.315-2.766 7.315-6.178 0-3.412-3.275-6.178-7.325-6.178zm-2.133 3.693a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844zm4.265 0a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844z"/></svg>
-                  )}
-                  {item.icon === "rss" && (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg>
-                  )}
-                  <span>{item.name}</span>
-                </a>
-              ))}
-            </div>
-          </div>
         </section>
 
-        <!-- 右栏：微信公众号二维码 与 COLOPHON 幕后出版规格 -->
-        <aside class="about-col-side">
-          <!-- 微信公众号专属卡片 -->
-          <div class="wechat-card" id="wechat-card">
-            <div class="wechat-header">
-              <div class="wechat-header-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="wechat-icon"><path d="M8.691 2.188C3.891 2.188 0 5.478 0 9.53c0 2.212 1.17 4.203 3.002 5.552L2.08 18.07c-.114.338.163.666.502.589l3.524-.803c.828.232 1.697.358 2.585.358.261 0 .52-.012.777-.034-.23-.654-.36-1.353-.36-2.079 0-3.799 3.824-6.88 8.541-6.88.423 0 .838.026 1.246.074C18.067 5.093 13.805 2.188 8.691 2.188zm-2.39 4.39a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm4.782 0a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm6.544 3.723c-4.04 0-7.315 2.766-7.315 6.178 0 1.865.986 3.542 2.529 4.679l-.776 2.521c-.097.285.138.562.423.497l2.97-.677c.697.195 1.43.302 2.179.302 4.04 0 7.315-2.766 7.315-6.178 0-3.412-3.275-6.178-7.325-6.178zm-2.133 3.693a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844zm4.265 0a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844z"/></svg>
-                <span>微信公众号</span>
-              </div>
-              <span class="wechat-badge">OFFICIAL</span>
-            </div>
-            <div class="wechat-qr-body">
-              <div class="wechat-qr-box">
-                <img
-                  src={WECHAT_QR?.src ?? WECHAT_QR_URL}
-                  srcset={WECHAT_QR?.srcset}
-                  sizes={WECHAT_QR ? "170px" : undefined}
-                  alt="微信公众号二维码"
-                  width="170"
-                  height="170"
-                  class="wechat-qr-img"
-                  loading="lazy"
-                />
-              </div>
-              <p class="wechat-qr-desc">微信扫码关注 · 同步长文与随想</p>
-            </div>
-          </div>
+        <!-- 右栏留白：深海星兰（达尔文彗星兰 Angraecum sesquipedale）· 泡沫上浮 背景线稿 -->
+        <aside class="about-col-side about-art-stage" aria-hidden="true">
+          <svg
+            viewBox="0 0 380 640"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            class="deep-sea-orchid-svg"
+          >
+            <defs>
+              <linearGradient id="about-sea-orchid-grad" x1="185" y1="620" x2="220" y2="35" gradientUnits="userSpaceOnUse">
+                <stop offset="0" style="stop-color: var(--sl-color-accent)" stop-opacity="0.22" />
+                <stop offset="0.42" style="stop-color: var(--sl-color-accent)" stop-opacity="0.82" />
+                <stop offset="1" style="stop-color: var(--sl-color-accent-high)" stop-opacity="1" />
+              </linearGradient>
+              <linearGradient id="about-sea-ray-grad" x1="305" y1="0" x2="120" y2="500" gradientUnits="userSpaceOnUse">
+                <stop offset="0" style="stop-color: var(--sl-color-accent-high)" stop-opacity="0.34" />
+                <stop offset="1" style="stop-color: var(--sl-color-accent)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
 
-          <div class="colophon-card">
-            <div class="colophon-header">
-              <span class="colophon-badge">COLOPHON</span>
-              <span class="colophon-badge-sub">幕后印记</span>
-            </div>
+            <!-- 微弱的深海光柱 -->
+            <path class="art-fade" style="animation-delay: .08s" d="M292 -10 L132 478" stroke="url(#about-sea-ray-grad)" stroke-width="0.9" stroke-dasharray="3 7" />
+            <path class="art-fade" style="animation-delay: .18s" d="M348 16 L194 532" stroke="url(#about-sea-ray-grad)" stroke-width="0.75" stroke-dasharray="2 8" />
 
-            <dl class="colophon-list">
-              {colophonData.map((item) => (
-                <div class="colophon-item">
-                  <dt class="colophon-dt">{item.label}</dt>
-                  <dd class="colophon-dd">{item.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <!-- 底部深海波纹 -->
+            <path class="art-draw" style="animation-delay: .15s" pathLength="1" d="M22 546 C 88 528, 158 562, 232 542 C 288 528, 330 540, 362 532" stroke="url(#about-sea-orchid-grad)" stroke-width="1" stroke-linecap="round" opacity="0.52" />
+            <path class="art-draw" style="animation-delay: .28s" pathLength="1" d="M12 572 C 80 588, 150 554, 224 576 C 288 594, 332 568, 368 562" stroke="url(#about-sea-orchid-grad)" stroke-width="1.1" stroke-linecap="round" opacity="0.65" />
+            <path class="art-draw" style="animation-delay: .4s" pathLength="1" d="M44 596 C 118 582, 186 612, 264 592 C 308 580, 338 594, 358 590" stroke="url(#about-sea-orchid-grad)" stroke-width="0.9" stroke-linecap="round" opacity="0.4" />
+            <path class="art-draw" style="animation-delay: .52s" pathLength="1" d="M96 616 C 160 608, 226 626, 298 612" stroke="url(#about-sea-orchid-grad)" stroke-width="0.75" stroke-linecap="round" opacity="0.28" />
 
-            <div class="colophon-footer">
-              <div class="colophon-status-indicator">
-                <span class="status-ping"></span>
-                <span class="status-text">Operational · Edge Deployed</span>
-              </div>
-              <p class="colophon-stamp">
-                STATIONED IN CHENGDU / XIAMEN / CYBERSPACE
-              </p>
-            </div>
-          </div>
+            <!-- 下沉的记忆棱形碎片 -->
+            <g class="art-fade" style="animation-delay: .8s" stroke="url(#about-sea-orchid-grad)" stroke-width="0.95" stroke-linejoin="round" opacity="0.72">
+              <polygon points="78,522 94,506 108,526 88,542" fill="url(#about-sea-orchid-grad)" fill-opacity="0.06" />
+              <path d="M94 506 L90 526 L108 526" opacity="0.6" />
+            </g>
+            <g class="art-fade" style="animation-delay: .95s" stroke="url(#about-sea-orchid-grad)" stroke-width="0.85" stroke-linejoin="round" opacity="0.58">
+              <polygon points="282,510 300,500 308,520 288,532" fill="url(#about-sea-orchid-grad)" fill-opacity="0.05" />
+              <path d="M300 500 L292 518 L308 520" opacity="0.55" />
+            </g>
+            <g class="art-fade" style="animation-delay: 1.08s" stroke="url(#about-sea-orchid-grad)" stroke-width="0.8" stroke-linejoin="round" opacity="0.48">
+              <polygon points="154,580 166,572 174,586 160,592" fill="url(#about-sea-orchid-grad)" fill-opacity="0.05" />
+            </g>
+
+            <!-- 1. 彗星兰二列互生带状叶丛（基部紧凑叠合，厚革质圆钝微缺叶尖） -->
+            <g class="orchid-leaf-fan" stroke="url(#about-sea-orchid-grad)" stroke-linecap="round" stroke-linejoin="round">
+              <!-- 主短茎鞘 -->
+              <path class="art-draw" style="animation-delay: .22s" pathLength="1" d="M180 578 L178 492 M194 578 L196 492" stroke-width="1.15" opacity="0.7" />
+              <!-- 左下老叶 -->
+              <path class="art-draw" style="animation-delay: .3s" pathLength="1" d="M180 546 C 146 534, 108 506, 72 480 C 66 476, 62 482, 66 488 C 72 496, 128 532, 180 562" stroke-width="1.2" fill="url(#about-sea-orchid-grad)" fill-opacity="0.035" />
+              <path class="art-draw" style="animation-delay: .42s" pathLength="1" d="M180 554 C 138 538, 102 510, 68 484" stroke-width="0.65" opacity="0.6" />
+              <!-- 右下老叶 -->
+              <path class="art-draw" style="animation-delay: .34s" pathLength="1" d="M194 536 C 228 522, 268 492, 304 468 C 310 464, 314 470, 310 476 C 304 484, 248 522, 194 552" stroke-width="1.2" fill="url(#about-sea-orchid-grad)" fill-opacity="0.035" />
+              <path class="art-draw" style="animation-delay: .46s" pathLength="1" d="M194 544 C 236 526, 274 498, 306 472" stroke-width="0.65" opacity="0.6" />
+              <!-- 左中叶 -->
+              <path class="art-draw" style="animation-delay: .42s" pathLength="1" d="M179 518 C 148 498, 114 462, 88 424 C 83 418, 86 410, 92 414 C 102 420, 144 468, 179 502" stroke-width="1.25" fill="url(#about-sea-orchid-grad)" fill-opacity="0.045" />
+              <path class="art-draw" style="animation-delay: .54s" pathLength="1" d="M179 510 C 146 486, 116 452, 90 418" stroke-width="0.65" opacity="0.62" />
+              <!-- 右中叶 -->
+              <path class="art-draw" style="animation-delay: .46s" pathLength="1" d="M195 508 C 226 486, 258 448, 282 406 C 286 400, 282 394, 276 398 C 266 406, 226 458, 195 492" stroke-width="1.25" fill="url(#about-sea-orchid-grad)" fill-opacity="0.045" />
+              <path class="art-draw" style="animation-delay: .58s" pathLength="1" d="M195 500 C 226 476, 254 440, 280 402" stroke-width="0.65" opacity="0.62" />
+              <!-- 顶心嫩叶 -->
+              <path class="art-draw" style="animation-delay: .54s" pathLength="1" d="M180 494 C 166 462, 152 430, 140 398 C 138 391, 144 388, 149 393 C 160 406, 174 444, 187 488" stroke-width="1.15" fill="url(#about-sea-orchid-grad)" fill-opacity="0.05" />
+              <path class="art-draw" style="animation-delay: .62s" pathLength="1" d="M187 488 C 198 448, 212 414, 224 394 C 228 388, 234 392, 232 399 C 224 426, 208 462, 195 494" stroke-width="1.15" fill="url(#about-sea-orchid-grad)" fill-opacity="0.05" />
+              <!-- 茎鞘水平叠痕 -->
+              <path class="art-fade" style="animation-delay: .68s" d="M179 528 Q 187 536 195 528 M179 506 Q 187 514 195 506" stroke-width="0.85" opacity="0.55" />
+            </g>
+
+            <!-- 2. 腋生花梗与节点小苞片 -->
+            <path
+              class="art-draw"
+              style="animation-delay: .48s"
+              pathLength="1"
+              d="M192 466 C 198 416, 184 362, 186 306 C 188 256, 202 214, 218 176"
+              stroke="url(#about-sea-orchid-grad)"
+              stroke-width="1.45"
+              stroke-linecap="round"
+            />
+            <!-- 小苞片 -->
+            <path class="art-fade" style="animation-delay: .72s" d="M186 368 L178 360 L187 354" stroke="url(#about-sea-orchid-grad)" stroke-width="0.9" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.08" />
+            <path class="art-fade" style="animation-delay: .8s" d="M190 282 L201 276 L193 266" stroke="url(#about-sea-orchid-grad)" stroke-width="0.9" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.08" />
+
+            <!-- 3. 副花梗：侧向含苞尖蕾与短距 -->
+            <g class="orchid-companion" stroke="url(#about-sea-orchid-grad)" stroke-linecap="round" stroke-linejoin="round">
+              <path class="art-draw" style="animation-delay: .76s" pathLength="1" d="M188 292 C 158 278, 134 268, 114 256" stroke-width="1.1" />
+              <!-- 副花细距 -->
+              <path class="art-draw" style="animation-delay: .94s" pathLength="1" d="M114 258 C 100 288, 94 334, 108 386" stroke-width="0.9" opacity="0.62" />
+              <path class="art-draw" style="animation-delay: .96s" pathLength="1" d="M111 258 C 96 289, 90 336, 107 386" stroke-width="0.7" opacity="0.48" />
+              <!-- 梭形兰蕾（带微微外翻萼尖） -->
+              <path class="art-draw" style="animation-delay: .88s" pathLength="1" d="M114 256 C 98 242, 82 222, 74 196 C 96 210, 112 228, 114 256 Z" stroke-width="1.15" fill="url(#about-sea-orchid-grad)" fill-opacity="0.06" />
+              <path class="art-draw" style="animation-delay: .96s" pathLength="1" d="M114 256 C 108 232, 106 208, 110 184 C 122 206, 124 234, 114 256 Z" stroke-width="1.05" fill="url(#about-sea-orchid-grad)" fill-opacity="0.04" />
+              <path class="art-draw" style="animation-delay: 1.02s" pathLength="1" d="M114 256 C 128 244, 144 238, 158 238 C 144 252, 128 258, 114 256 Z" stroke-width="1" fill="url(#about-sea-orchid-grad)" fill-opacity="0.035" />
+            </g>
+
+            <!-- 4. 主花：达尔文彗星兰（严格六角星放射构图 + 宽心形急尖唇瓣 + 超长「彗星尾」双壁花距） -->
+            <g transform="translate(226 170) rotate(6)">
+              <!-- 标志性超长双壁「彗星尾」花距：自唇瓣喉部垂落至深海波纹上方 -->
+              <path
+                class="art-draw"
+                style="animation-delay: .92s"
+                pathLength="1"
+                d="M -3 12 C 18 76, 46 146, 22 224 C 6 276, -12 316, -8 358"
+                stroke="url(#about-sea-orchid-grad)"
+                stroke-width="1.15"
+                stroke-linecap="round"
+              />
+              <path
+                class="art-draw"
+                style="animation-delay: .98s"
+                pathLength="1"
+                d="M 4 12 C 25 75, 52 146, 26 226 C 9 278, -9 316, -8 358"
+                stroke="url(#about-sea-orchid-grad)"
+                stroke-width="0.85"
+                stroke-linecap="round"
+                opacity="0.7"
+              />
+              <!-- 花距顶端微囊状封闭圆尖 -->
+              <circle class="art-fade" style="animation-delay: 1.48s" cx="-8" cy="358" r="1.4" fill="url(#about-sea-orchid-grad)" opacity="0.72" />
+
+              <!-- ① 上萼片 Dorsal sepal (0°) -->
+              <path class="art-draw" style="animation-delay: .82s" pathLength="1" d="M 0 0 C -14 -28, -11 -66, 0 -106 C 11 -66, 14 -28, 0 0 Z" stroke="url(#about-sea-orchid-grad)" stroke-width="1.35" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.04" />
+              <path class="art-draw" style="animation-delay: 1.15s" pathLength="1" d="M 0 -4 L 0 -92" stroke="url(#about-sea-orchid-grad)" stroke-width="0.58" opacity="0.55" />
+
+              <!-- ② 左上花瓣 Lateral petal (-72°) -->
+              <path class="art-draw" style="animation-delay: .9s" pathLength="1" d="M 0 0 C -26 -24, -60 -36, -98 -32 C -70 -6, -34 6, 0 0 Z" stroke="url(#about-sea-orchid-grad)" stroke-width="1.3" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.045" />
+              <path class="art-draw" style="animation-delay: 1.2s" pathLength="1" d="M -5 -1 Q -50 -18 -86 -28" stroke="url(#about-sea-orchid-grad)" stroke-width="0.58" opacity="0.55" />
+
+              <!-- ③ 右上花瓣 Lateral petal (+72°) -->
+              <path class="art-draw" style="animation-delay: .94s" pathLength="1" d="M 0 0 C 26 -24, 60 -36, 98 -32 C 70 -6, 34 6, 0 0 Z" stroke="url(#about-sea-orchid-grad)" stroke-width="1.3" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.045" />
+              <path class="art-draw" style="animation-delay: 1.22s" pathLength="1" d="M 5 -1 Q 50 -18 86 -28" stroke="url(#about-sea-orchid-grad)" stroke-width="0.58" opacity="0.55" />
+
+              <!-- ④ 左下侧萼片 Lateral sepal (-126°) -->
+              <path class="art-draw" style="animation-delay: 1.0s" pathLength="1" d="M 0 0 C -30 4, -64 26, -86 58 C -52 44, -20 26, 0 0 Z" stroke="url(#about-sea-orchid-grad)" stroke-width="1.28" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.038" />
+              <path class="art-draw" style="animation-delay: 1.28s" pathLength="1" d="M -4 4 Q -46 28 -76 50" stroke="url(#about-sea-orchid-grad)" stroke-width="0.55" opacity="0.52" />
+
+              <!-- ⑤ 右下侧萼片 Lateral sepal (+126°) -->
+              <path class="art-draw" style="animation-delay: 1.04s" pathLength="1" d="M 0 0 C 30 4, 64 26, 86 58 C 52 44, 20 26, 0 0 Z" stroke="url(#about-sea-orchid-grad)" stroke-width="1.28" stroke-linejoin="round" fill="url(#about-sea-orchid-grad)" fill-opacity="0.038" />
+              <path class="art-draw" style="animation-delay: 1.3s" pathLength="1" d="M 4 4 Q 46 28 76 50" stroke="url(#about-sea-orchid-grad)" stroke-width="0.55" opacity="0.52" />
+
+              <!-- ⑥ 宽大心形急尖唇瓣 Labellum (180° — 圣彗星兰最具辨识度的盾形白唇) -->
+              <path
+                class="art-draw"
+                style="animation-delay: 1.12s"
+                pathLength="1"
+                d="M 0 -2 C -14 0, -28 8, -32 22 C -36 38, -22 50, -8 62 C -3 66, -1 74, 0 84 C 1 74, 3 66, 8 62 C 22 50, 36 38, 32 22 C 28 8, 14 0, 0 -2 Z"
+                stroke="url(#about-sea-orchid-grad)"
+                stroke-width="1.45"
+                stroke-linejoin="round"
+                fill="var(--sl-color-bg)"
+                fill-opacity="0.72"
+              />
+              <!-- 唇瓣内部淡色晕染层 + 中央龙骨脊与纵脉 -->
+              <path
+                class="art-fade"
+                style="animation-delay: 1.35s"
+                d="M 0 0 C -11 2, -23 9, -26 22 C -29 34, -18 44, -6 55 C -2 59, -1 66, 0 74 C 1 66, 2 59, 6 55 C 18 44, 29 34, 26 22 C 23 9, 11 2, 0 0 Z"
+                stroke="url(#about-sea-orchid-grad)"
+                stroke-width="0.55"
+                fill="url(#about-sea-orchid-grad)"
+                fill-opacity="0.065"
+                opacity="0.55"
+              />
+              <path class="art-draw" style="animation-delay: 1.38s" pathLength="1" d="M 0 4 L 0 68 M -6 14 C -10 24, -10 34, -3 46 M 6 14 C 10 24, 10 34, 3 46" stroke="url(#about-sea-orchid-grad)" stroke-width="0.62" stroke-linecap="round" opacity="0.6" />
+
+              <!-- 蕊柱 Column（花心绿色/浅蓝微凹喉部） -->
+              <ellipse class="art-fade" style="animation-delay: 1.44s" cx="0" cy="0" rx="6.5" ry="5.5" fill="var(--sl-color-bg)" stroke="url(#about-sea-orchid-grad)" stroke-width="1.2" />
+              <path class="art-fade" style="animation-delay: 1.5s" d="M -3 0 Q 0 -3.5 3 0 Q 0 3.2 -3 0 Z" fill="url(#about-sea-orchid-grad)" opacity="0.82" />
+            </g>
+
+            <!-- 5. 缓缓上浮的细线泡沫 -->
+            <g class="art-bubbles" stroke="url(#about-sea-orchid-grad)" fill="none">
+              <circle class="art-fade" style="animation-delay: .5s" cx="122" cy="438" r="4.8" stroke-width="0.9" opacity="0.58" />
+              <circle class="art-fade" style="animation-delay: .62s" cx="272" cy="396" r="3.2" stroke-width="0.8" opacity="0.5" />
+              <g class="art-fade" style="animation-delay: .78s" opacity="0.72">
+                <circle cx="62" cy="338" r="10" stroke-width="1" />
+                <path d="M56 334 A 6 6 0 0 1 62 330" stroke-width="0.8" stroke-linecap="round" opacity="0.78" />
+              </g>
+              <circle class="art-fade" style="animation-delay: .9s" cx="318" cy="306" r="4.5" stroke-width="0.85" opacity="0.55" />
+              <g class="art-fade" style="animation-delay: 1.02s" opacity="0.68">
+                <circle cx="144" cy="196" r="7" stroke-width="0.95" />
+                <path d="M140 193 A 4.5 4.5 0 0 1 144 190" stroke-width="0.75" stroke-linecap="round" opacity="0.75" />
+              </g>
+              <circle class="art-fade" style="animation-delay: 1.16s" cx="84" cy="148" r="3.6" stroke-width="0.8" opacity="0.52" />
+              <g class="art-fade" style="animation-delay: 1.28s" opacity="0.76">
+                <circle cx="326" cy="108" r="9" stroke-width="1" />
+                <path d="M321 104.5 A 5.5 5.5 0 0 1 326 101" stroke-width="0.8" stroke-linecap="round" opacity="0.8" />
+              </g>
+              <circle class="art-fade" style="animation-delay: 1.4s" cx="174" cy="64" r="4" stroke-width="0.85" opacity="0.6" />
+              <circle class="art-fade" style="animation-delay: 1.48s" cx="278" cy="48" r="2.6" stroke-width="0.75" opacity="0.5" />
+            </g>
+
+            <!-- 微星闪烁（单次渐现） -->
+            <path class="art-fade" style="animation-delay: .88s" transform="translate(128 118)" d={SPARK} fill="url(#about-sea-orchid-grad)" opacity="0.78" />
+            <path class="art-fade" style="animation-delay: 1.18s" transform="translate(332 238) scale(0.7)" d={SPARK} fill="url(#about-sea-orchid-grad)" opacity="0.64" />
+            <path class="art-fade" style="animation-delay: 1.35s" transform="translate(56 268) scale(0.5)" d={SPARK} fill="url(#about-sea-orchid-grad)" opacity="0.55" />
+            <path class="art-fade" style="animation-delay: 1.45s" transform="translate(232 28) scale(0.62)" d={SPARK} fill="url(#about-sea-orchid-grad)" opacity="0.7" />
+          </svg>
         </aside>
       </div>
     </div>
@@ -354,20 +379,6 @@ const colophonData = [
     background: radial-gradient(circle, color-mix(in srgb, var(--sl-color-accent-high) 8%, transparent) 0%, transparent 70%);
   }
 
-  .about-lily-backdrop {
-    position: absolute;
-    right: -2rem;
-    top: 15rem;
-    width: 22rem;
-    height: 22rem;
-    opacity: 0.18;
-    transform: rotate(15deg);
-  }
-
-  :global([data-theme="dark"]) .about-lily-backdrop {
-    opacity: 0.12;
-  }
-
   /* 容器主布局 */
   .about-container {
     position: relative;
@@ -389,28 +400,6 @@ const colophonData = [
     border-bottom: 1px solid var(--sl-color-gray-6);
   }
 
-  .about-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .about-eyebrow-dot {
-    width: 0.6rem;
-    height: 0.6rem;
-    background-color: var(--sl-color-accent);
-    -webkit-mask: var(--floral-mask-bloom) center / contain no-repeat;
-    mask: var(--floral-mask-bloom) center / contain no-repeat;
-  }
-
-  .about-eyebrow-text {
-    font-family: var(--sl-font-mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.18em;
-    color: var(--sl-color-accent-high);
-    font-weight: 600;
-  }
-
   .about-title {
     font-family: var(--hananiwa-font-serif, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "STSong", Georgia, serif);
     font-size: 3.4rem;
@@ -421,18 +410,11 @@ const colophonData = [
     color: var(--sl-color-white);
   }
 
-  .about-subtitle {
-    font-size: 0.95rem;
-    color: var(--sl-color-gray-3);
-    letter-spacing: 0.04em;
-    margin: 0;
-  }
-
   /* 核心双栏排版 */
   .about-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: 3.5rem;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 3rem;
     align-items: start;
   }
 
@@ -606,283 +588,78 @@ const colophonData = [
     color: var(--sl-color-accent);
   }
 
-  /* 社交外链药丸群 */
-  .about-social-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    margin-top: 1rem;
-  }
-
-  .about-social-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--sl-font-mono);
-    font-size: 0.76rem;
-    letter-spacing: 0.12em;
-    color: var(--sl-color-gray-4);
-    font-weight: 600;
-  }
-
-  .about-social-title :global(.about-social-dot) {
-    color: var(--sl-color-accent);
-  }
-
-  .about-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-  }
-
-  .about-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.95rem;
-    border-radius: 999px;
-    border: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-gray-2) !important;
-    text-decoration: none !important;
-    font-size: 0.84rem;
-    transition: all 0.2s ease;
-  }
-
-  .about-pill:hover {
-    border-color: var(--sl-color-accent);
-    color: var(--sl-color-accent-high) !important;
-    background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
-  }
-
-  .about-icon-text {
-    font-size: 0.72rem;
-    font-family: var(--sl-font-mono);
-    font-weight: 700;
-    padding: 0.1rem 0.25rem;
-    border-radius: 4px;
-    background: var(--sl-color-gray-5);
-    color: var(--sl-color-white);
-    line-height: 1;
-  }
-
-  /* 右栏：微信公众号与 COLOPHON 面板 */
-  .about-col-side {
+  /* 右栏留白：深海星兰 · 泡沫上浮 背景线稿 */
+  .about-col-side.about-art-stage {
     position: sticky;
-    top: calc(var(--sl-nav-height) + 2rem);
+    top: calc(var(--sl-nav-height) + 1rem);
     display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .wechat-card,
-  .colophon-card {
-    border: 1px solid var(--sl-color-gray-6);
-    background: var(--sl-color-bg);
-    border-radius: var(--hananiwa-radius-lg, 1.25rem);
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
-    backdrop-filter: blur(12px);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .wechat-card {
-    padding: 1.35rem 1.5rem;
-    gap: 1.15rem;
-  }
-
-  .colophon-card {
-    padding: 1.5rem 1.6rem;
-    gap: 1.35rem;
-  }
-
-  .wechat-card:hover,
-  .colophon-card:hover {
-    border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
-    box-shadow: 0 6px 28px color-mix(in srgb, var(--sl-color-accent) 8%, transparent);
-  }
-
-  .wechat-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 0.8rem;
-    border-bottom: 1px solid var(--sl-color-gray-6);
-  }
-
-  .wechat-header-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--hananiwa-font-serif, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "STSong", Georgia, serif);
-    font-size: 0.98rem;
-    font-weight: 600;
-    color: var(--sl-color-white);
-    letter-spacing: 0.04em;
-  }
-
-  .wechat-icon {
-    color: #07c160;
-  }
-
-  .wechat-badge {
-    font-family: var(--sl-font-mono);
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--sl-color-accent-high);
-    background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-  }
-
-  .wechat-qr-body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  .wechat-qr-box {
-    position: relative;
-    padding: 0.5rem;
-    border-radius: 0.85rem;
-    background: #ffffff;
-    border: 1px solid var(--sl-color-gray-5);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-    display: flex;
-    align-items: center;
     justify-content: center;
-    transition: transform 0.25s ease;
+    align-items: flex-start;
+    pointer-events: none;
+    user-select: none;
   }
 
-  .wechat-qr-box:hover {
-    transform: scale(1.02);
-  }
-
-  .wechat-qr-img {
-    width: 156px;
-    height: 156px;
-    object-fit: cover;
+  .deep-sea-orchid-svg {
+    width: min(100%, 24.5rem);
+    height: auto;
     display: block;
-    border-radius: 0.5rem;
+    overflow: visible;
+    opacity: 0.72;
   }
 
-  .wechat-qr-desc {
-    font-size: 0.78rem;
-    color: var(--sl-color-gray-3);
-    margin: 0;
-    text-align: center !important;
-    letter-spacing: 0.03em;
+  :global([data-theme="dark"]) .deep-sea-orchid-svg {
+    opacity: 0.56;
   }
 
-  .colophon-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-bottom: 0.85rem;
-    border-bottom: 1px solid var(--sl-color-gray-6);
+  .deep-sea-orchid-svg .art-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: about-art-draw 1.45s cubic-bezier(0.45, 0, 0.2, 1) forwards;
   }
 
-  .colophon-badge {
-    font-family: var(--sl-font-mono);
-    font-size: 0.88rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    color: var(--sl-color-white);
+  .deep-sea-orchid-svg .art-fade {
+    opacity: 0;
+    animation: about-art-fade 0.9s ease forwards;
   }
 
-  .colophon-badge-sub {
-    font-size: 0.76rem;
-    font-family: var(--hananiwa-font-serif, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "STSong", Georgia, serif);
-    color: var(--sl-color-gray-4);
-    letter-spacing: 0.08em;
+  @keyframes about-art-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 
-  .colophon-list {
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+  @keyframes about-art-fade {
+    to {
+      opacity: 1;
+    }
   }
 
-  .colophon-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.22rem;
-  }
-
-  .colophon-dt {
-    font-family: var(--sl-font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    color: var(--sl-color-gray-4);
-    text-transform: uppercase;
-  }
-
-  .colophon-dd {
-    font-size: 0.86rem;
-    color: var(--sl-color-gray-2);
-    font-weight: 500;
-    margin: 0;
-    line-height: 1.4;
-  }
-
-  .colophon-footer {
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--sl-color-gray-6);
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .colophon-status-indicator {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .status-ping {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--hananiwa-status-ok, #22c55e);
-    box-shadow: 0 0 6px var(--hananiwa-status-ok, #22c55e);
-    animation: status-pulse 2.2s infinite ease-in-out;
-  }
-
-  @keyframes status-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.4; transform: scale(0.85); }
-  }
-
-  .status-text {
-    font-family: var(--sl-font-mono);
-    font-size: 0.72rem;
-    color: var(--sl-color-gray-3);
-  }
-
-  .colophon-stamp {
-    font-family: var(--sl-font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.1em;
-    color: var(--sl-color-gray-4);
-    margin: 0;
+  @media (prefers-reduced-motion: reduce) {
+    .deep-sea-orchid-svg .art-draw {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    .deep-sea-orchid-svg .art-fade {
+      animation: none;
+      opacity: 1;
+    }
   }
 
   /* 响应式适配 */
   @media (max-width: 64rem) {
     .about-grid {
       grid-template-columns: 1fr;
-      gap: 2.5rem;
+      gap: 1.5rem;
     }
 
-    .about-col-side {
+    .about-col-side.about-art-stage {
       position: static;
+      margin-top: -0.5rem;
+    }
+
+    .deep-sea-orchid-svg {
+      width: min(100%, 16rem);
+      opacity: 0.36;
     }
   }
 

@@ -85,11 +85,11 @@ if (showComments) {
 			<div class="article-continue-head">
 				<span class="article-continue-head-left">
 					<Floral variant="bloom" class="comments-title-floral" />
-					<span>延伸阅读 · Continue Reading</span>
+					<span>延伸阅读</span>
 				</span>
 				{archiveInfo && (
 					<a href={archiveInfo.href} class="article-continue-archive">
-						返回{archiveInfo.label}归档 ↗
+						返回{archiveInfo.label} ↗
 					</a>
 				)}
 			</div>
@@ -99,7 +99,7 @@ if (showComments) {
 					{newerPost ? (
 						<a href={getPostHref(newerPost)} class="article-continue-link is-prev">
 							<span class="continue-kicker">
-								← 上一篇（较新）{newerPost.data.date ? ` · ${formatIsoDate(newerPost.data.date)}` : ''}
+								← 上一篇{newerPost.data.date ? ` · ${formatIsoDate(newerPost.data.date)}` : ''}
 							</span>
 							<span class="continue-title">{newerPost.data.title}</span>
 						</a>
@@ -109,7 +109,7 @@ if (showComments) {
 					{olderPost ? (
 						<a href={getPostHref(olderPost)} class="article-continue-link is-next">
 							<span class="continue-kicker">
-								{olderPost.data.date ? `${formatIsoDate(olderPost.data.date)} · ` : ''}下一篇（较早） →
+								{olderPost.data.date ? `${formatIsoDate(olderPost.data.date)} · ` : ''}下一篇 →
 							</span>
 							<span class="continue-title">{olderPost.data.title}</span>
 						</a>
@@ -121,7 +121,7 @@ if (showComments) {
 
 			{relatedPosts.length > 0 && (
 				<div class="article-related">
-					<span class="article-related-label">同标签推荐</span>
+					<span class="article-related-label">相关</span>
 					<div class="article-related-list">
 						{relatedPosts.map(({ post, sectionLabel }) => (
 							<a href={getPostHref(post)} class="article-related-item">
@@ -140,10 +140,6 @@ if (showComments) {
 
 	{showComments && (
 		<section class="comments-card hananiwa-surface" aria-label="文章评论">
-			<div class="comments-card-head">
-				<Floral variant="bloom" class="comments-title-floral" />
-				<span>文章评论 · Comments</span>
-			</div>
 			<div class="giscus-container" data-giscus-lazy>
 				<div class="giscus-placeholder" role="status">正在加载评论…</div>
 			</div>

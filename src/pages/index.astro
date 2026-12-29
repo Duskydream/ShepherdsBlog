@@ -95,7 +95,6 @@ let recentCommitTotal = 0;
 let recentRangeLabel = "";
 
 let allCommitTotal = 0;
-let allRangeLabel = "";
 let commitArchivePayload: {
   counts: Record<string, number>;
   earliest: string;
@@ -126,7 +125,6 @@ if (sortedDates.length > 0) {
   for (const count of commitCounts.values()) {
     allCommitTotal += count;
   }
-  allRangeLabel = `${earliestStr} - ${latestStr}`;
   commitArchivePayload = {
     counts: historicalCommits as Record<string, number>,
     earliest: earliestStr,
@@ -178,9 +176,8 @@ if (sortedDates.length > 0) {
 
           <div class="home-hero-nav-wrapper">
             <div class="home-hero-about-subrow">
-              <a href="/about" class="home-hero-about-link" title="关于Shepherd和祈りの花庭">
-                <span class="about-sub-text">关于Shepherd和祈りの花庭</span>
-                <span class="about-sub-en">ABOUT</span>
+              <a href="/about" class="home-hero-about-link" title="关于">
+                <span class="about-sub-text">关于</span>
                 <svg class="about-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </a>
             </div>
@@ -194,9 +191,8 @@ if (sortedDates.length > 0) {
       <div class="home-fragments-header">
         <div class="home-fragments-title-group">
           <span class="home-fragments-dot" aria-hidden="true"></span>
-          <span class="home-fragments-tag">SELECTED FRAGMENTS</span>
+          <span class="home-fragments-tag">近作</span>
         </div>
-        <span class="home-fragments-subtitle">近作与沉思</span>
       </div>
 
       <div class="home-fragments-list">
@@ -205,16 +201,12 @@ if (sortedDates.length > 0) {
             const isoDate = formatIsoDate(post.data.date);
             const postYear = isoDate ? isoDate.slice(0, 4) : "2026";
             const formattedDate = isoDate ? `${isoDate.slice(5, 7)}.${isoDate.slice(8, 10)}` : "01.01";
-            const tags = Array.isArray(post.data.tags) ? post.data.tags.slice(0, 2) : [];
 
             return (
               <a href={getPostHref(post)} class="home-fragment-row">
                 <span class="home-fragment-year">{postYear}</span>
                 <span class="home-fragment-title">{post.data.title}</span>
                 <div class="home-fragment-meta">
-                  {tags.map((t: string) => (
-                    <span class="home-fragment-tag">{t}</span>
-                  ))}
                   <span class="home-fragment-section">{section}</span>
                   <time class="home-fragment-date" datetime={isoDate || undefined}>{formattedDate}</time>
                 </div>
@@ -243,17 +235,17 @@ if (sortedDates.length > 0) {
         <div class="home-card-head">
           <div class="home-card-head-left">
             <span class="home-card-dot" aria-hidden="true"></span>
-            <span class="home-card-head-en">COMMIT MOSAIC</span>
+            <span class="home-card-head-en">COMMITS</span>
           </div>
           {
             recentRangeLabel && (
               <span
                 class="home-commit-range"
                 id="home-commit-range"
-                data-recent-label={`${recentCommitTotal} commits · ${recentRangeLabel}`}
-                data-all-label={`${allCommitTotal} commits · ${allRangeLabel}`}
+                data-recent-label={`${recentCommitTotal}`}
+                data-all-label={`${allCommitTotal}`}
               >
-                {recentCommitTotal} commits · {recentRangeLabel}
+                {recentCommitTotal}
               </span>
             )
           }
@@ -295,10 +287,10 @@ if (sortedDates.length > 0) {
                     id="home-commit-toggle"
                     aria-expanded="false"
                     aria-controls="home-commit-archive"
-                    data-expand-text={`展开全部 (${allCommitTotal} commits · 2024–2026)`}
-                    data-collapse-text="收起（仅看近 12 个月）"
+                    data-expand-text="展开全部"
+                    data-collapse-text="收起"
                   >
-                    <span class="home-commit-toggle-text">展开全部 ({allCommitTotal} commits · 2024–2026)</span>
+                    <span class="home-commit-toggle-text">展开全部</span>
                     <svg class="home-commit-toggle-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
                 </div>
@@ -315,10 +307,10 @@ if (sortedDates.length > 0) {
         <div class="home-card-head">
           <div class="home-card-head-left">
             <span class="home-card-dot" aria-hidden="true"></span>
-            <span class="home-card-head-en">TAGS ({allTags.length})</span>
+            <span class="home-card-head-en">标签</span>
           </div>
-          <a href="/tags/" class="home-card-head-link">
-            <span>全部标签</span>
+          <a href="/tags/" class="home-card-head-link" aria-label="全部标签">
+            <span>全部</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         </div>

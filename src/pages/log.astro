@@ -2,8 +2,6 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import Floral from "../components/Floral.astro";
 import {
-  countPostChars,
-  formatCharCount,
   formatIsoDate,
   getPostHref,
   getSortedPosts,
@@ -13,29 +11,25 @@ import {
 import { excerptOf } from "../utils/excerpt";
 
 const posts = await getSortedPosts("log");
-const description = "观影、通关、节日与日常的流水记录——祈りの花庭里的日记本。";
+const description = "观影、通关、节日与日常记录。";
 
 const MONTH_ZH = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
-const MONTH_EN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 interface LogEntryView {
   post: DocsEntry;
   isoDate: string;
   monthDay: string;
-  chars: number;
   summary: string;
 }
 
 interface MonthGroup {
   monthNum: string;
-  monthEn: string;
   monthZh: string;
   items: LogEntryView[];
 }
 
 interface YearGroup {
   year: string;
-  count: number;
   months: MonthGroup[];
 }
 
@@ -45,7 +39,6 @@ for (const post of posts) {
   const isoDate = formatIsoDate(post.data.date);
   const [rawYear, rawMonth, rawDay] = isoDate ? isoDate.split("-") : ["归档", "--", "--"];
   const monthIndex = Number(rawMonth) - 1;
-  const monthEn = MONTH_EN[monthIndex] ?? "ETC";
   const monthZh = MONTH_ZH[monthIndex] ?? "其他";
 
   let monthsMap = yearMap.get(rawYear);
@@ -58,7 +51,6 @@ for (const post of posts) {
   if (!monthGroup) {
     monthGroup = {
       monthNum: rawMonth,
-      monthEn,
       monthZh,
       items: [],
     };
@@ -69,24 +61,14 @@ for (const post of posts) {
     post,
     isoDate,
     monthDay: rawMonth !== "--" && rawDay ? `${rawMonth}-${rawDay}` : "未定日期",
-    chars: countPostChars(post.body),
     summary: post.data.description?.trim() || excerptOf(post.body, 140),
   });
 }
 
-const yearGroups: YearGroup[] = [...yearMap.entries()].map(([year, monthsMap]) => {
-  const months = [...monthsMap.values()];
-  return {
-    year,
-    count: months.reduce((sum, m) => sum + m.items.length, 0),
-    months,
-  };
-});
-
-const datedIsos = posts.map((p) => formatIsoDate(p.data.date)).filter(Boolean);
-const latestYm = datedIsos[0] ? datedIsos[0].slice(0, 7).replace("-", ".") : "";
-const earliestYm = datedIsos.length ? datedIsos[datedIsos.length - 1].slice(0, 7).replace("-", ".") : "";
-const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
+const yearGroups: YearGroup[] = [...yearMap.entries()].map(([year, monthsMap]) => ({
+  year,
+  months: [...monthsMap.values()],
+}));
 ---
 
 <StarlightPage
@@ -100,12 +82,7 @@ const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
 >
   <section class="log-index not-content">
     <header class="log-hero hananiwa-surface">
-      <div class="log-eyebrow">
-        <Floral variant="bloom" size="0.72rem" class="log-eyebrow-floral" />
-        <span class="log-eyebrow-text">LOG · CHRONOLOGICAL ARCHIVE</span>
-      </div>
       <h1>日常</h1>
-      <p class="log-hero-desc">{description}</p>
 
       <div class="log-year-bar">
         <nav class="log-year-nav" aria-label="按年份快速跳转">
@@ -114,14 +91,10 @@ const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
               <a href={`#year-${yg.year}`} class="log-year-pill">
                 <Floral variant="bud" size="0.65em" class="log-year-pill-floral" />
                 <span>{yg.year}</span>
-                <small>{yg.count} 篇</small>
               </a>
             ))
           }
         </nav>
-        <span class="log-span-meta">
-          {spanLabel ? `${spanLabel} · ` : ""}共 {posts.length} 篇
-        </span>
       </div>
     </header>
 
@@ -135,9 +108,6 @@ const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
                 <h2 id={`year-heading-${yg.year}`}>{yg.year}</h2>
               </div>
               <span class="log-year-rule" aria-hidden="true" />
-              <span class="log-year-summary">
-                {yg.count} 篇 · {yg.months.length} 个月
-              </span>
             </div>
 
             <div class="log-months">
@@ -148,17 +118,15 @@ const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
                       <span class="log-month-num">{mg.monthNum}</span>
                       <div class="log-month-labels">
                         <span class="log-month-zh">{mg.monthZh}</span>
-                        <span class="log-month-en">{mg.monthEn}</span>
                       </div>
                     </div>
-                    <span class="log-month-count">{mg.items.length} 篇</span>
                   </div>
 
                   <div
                     class="log-month-list"
                     data-floral-vine='{"items": ":scope > .log-entry", "current": "", "vineX": 10, "meander": 2.2}'
                   >
-                    {mg.items.map(({ post, isoDate, monthDay, chars, summary }) => (
+                    {mg.items.map(({ post, isoDate, monthDay, summary }) => (
                       <article class="log-entry">
                         <div class="log-entry-meta">
                           <div class="log-entry-meta-left">
@@ -167,7 +135,6 @@ const spanLabel = earliestYm && latestYm ? `${earliestYm} — ${latestYm}` : "";
                             ) : (
                               <span class="log-entry-day">{monthDay}</span>
                             )}
-                            <span class="log-entry-chars">{formatCharCount(chars)}</span>
                           </div>
                           {post.data.tags && post.data.tags.length > 0 && (
                             <div class="log-entry-tags">

@@ -21,11 +21,6 @@ import Floral from '../components/Floral.astro';
           <LilyOrnament id="anime-lily" />
         </div>
         <div class="bangumi-hero-content">
-          <div class="bangumi-eyebrow">
-            <span class="bangumi-eyebrow-dot" aria-hidden="true"></span>
-            <span class="bangumi-eyebrow-text">REVIEW · BANGUMI ARCHIVE</span>
-          </div>
-
           <div class="bangumi-hero-inner">
             <div class="bangumi-user-profile">
               <a
@@ -46,11 +41,9 @@ import Floral from '../components/Floral.astro';
               <div class="bangumi-user-info">
                 <div class="bangumi-user-names">
                   <h1 class="bangumi-user-name">Lxzm</h1>
-                  <span class="bangumi-user-handle">@duskydream</span>
-                  <span class="bangumi-user-badge">Bangumi 番组计划</span>
                 </div>
                 <p class="bangumi-user-sign">“Everything that rises must converge”</p>
-                <p id="bangumi-stats" class="bangumi-stats" aria-live="polite">正在同步档案统计…</p>
+                <p id="bangumi-stats" class="bangumi-stats" aria-live="polite">加载中…</p>
               </div>
             </div>
 
@@ -78,10 +71,6 @@ import Floral from '../components/Floral.astro';
 
           <!-- 自我介绍 (Bio Panel) -->
           <div class="bangumi-user-intro-panel">
-            <div class="bangumi-user-intro-header">
-              <Floral variant="bud" size="0.85em" class="bangumi-user-intro-icon" />
-              <span class="bangumi-user-intro-title">自我介绍</span>
-            </div>
             <div class="bangumi-user-intro-content">
               <p>杉菜水姫、松本文纪、深泽秀行、MANYO</p>
               <p>永久眷恋着天国的音乐妖精</p>
@@ -101,8 +90,7 @@ import Floral from '../components/Floral.astro';
             <div class="bangumi-surface-head">
               <div class="bangumi-surface-head-left">
                 <span class="bangumi-head-dot" aria-hidden="true"></span>
-                <span class="bangumi-head-en">COLLECTIONS</span>
-                <span class="bangumi-surface-title">鉴赏收藏</span>
+                <span class="bangumi-surface-title">收藏</span>
               </div>
               <div id="bangumi-meta" class="bangumi-meta-badge" aria-live="polite"></div>
             </div>
@@ -121,7 +109,6 @@ import Floral from '../components/Floral.astro';
 
               <div class="bangumi-filterbar">
                 <div class="bangumi-filterbar-group">
-                  <span class="bangumi-filterbar-label">类型</span>
                   <div class="bangumi-filterbar-options">
                     <button type="button" data-media="anime" class="bangumi-chip is-active">动画 <span class="bangumi-chip-count"></span></button>
                     <button type="button" data-media="game" class="bangumi-chip">游戏 <span class="bangumi-chip-count"></span></button>
@@ -133,7 +120,6 @@ import Floral from '../components/Floral.astro';
                 <span class="bangumi-filterbar-divider" aria-hidden="true"></span>
 
                 <div class="bangumi-filterbar-group bangumi-filterbar-group-status">
-                  <span class="bangumi-filterbar-label">状态</span>
                   <div class="bangumi-filterbar-options bangumi-filterbar-options-status">
                     <button type="button" data-status="watched" class="bangumi-pill is-active">已完成 <span class="bangumi-pill-count"></span></button>
                     <button type="button" data-status="watching" class="bangumi-pill">进行中 <span class="bangumi-pill-count"></span></button>
@@ -144,7 +130,6 @@ import Floral from '../components/Floral.astro';
                 <span class="bangumi-filterbar-divider" aria-hidden="true"></span>
 
                 <div class="bangumi-filterbar-group bangumi-filterbar-group-sort">
-                  <span class="bangumi-filterbar-label">排序</span>
                   <div class="bangumi-filterbar-options">
                     <button type="button" data-sort="date" class="bangumi-sort-pill is-active">最新标记</button>
                     <button type="button" data-sort="rate" class="bangumi-sort-pill">个人高分</button>
@@ -179,7 +164,6 @@ import Floral from '../components/Floral.astro';
             <div class="bangumi-surface-head">
               <div class="bangumi-surface-head-left">
                 <span class="bangumi-head-dot" aria-hidden="true"></span>
-                <span class="bangumi-head-en">TIME CAPSULE</span>
                 <span class="bangumi-surface-title">时间胶囊</span>
               </div>
               <a
@@ -222,7 +206,7 @@ import Floral from '../components/Floral.astro';
         <div class="bangumi-modal-head">
           <div class="bangumi-modal-eyebrow">
             <span class="bangumi-head-dot" aria-hidden="true"></span>
-            <span id="bangumi-modal-eyebrow-text" class="bangumi-head-en">REVIEW · DETAIL</span>
+            <span id="bangumi-modal-eyebrow-text" class="bangumi-head-en"></span>
           </div>
           <button type="button" class="bangumi-modal-close" data-modal-close aria-label="关闭详情">✕</button>
         </div>
@@ -633,7 +617,7 @@ import Floral from '../components/Floral.astro';
     function updateStats() {
       if (!statsEl) return;
       if (!hasBangumiItems(state.data)) {
-        statsEl.textContent = '正在同步档案统计…';
+        statsEl.textContent = '加载中…';
         return;
       }
       const watched = getSupportedItems(state.data.watched);
@@ -641,13 +625,8 @@ import Floral from '../components/Floral.astro';
       const wish = getSupportedItems(state.data.wish);
       const total = watched.length + watching.length + wish.length;
       const reviewed = [...watched, ...watching, ...wish].filter(item => Boolean(decodeHtmlEntities(item.comment || '').trim())).length;
-      const segments = [
-        '共 ' + total + ' 项',
-        '已完成 ' + watched.length,
-        '进行中 ' + watching.length,
-        '待补完 ' + wish.length,
-        '短评 ' + reviewed,
-      ];
+      const segments = ['共 ' + total + ' 项'];
+      if (reviewed > 0) segments.push('短评 ' + reviewed);
       statsEl.innerHTML = segments
         .map(seg => '<span class="bangumi-stat-seg">' + seg + '</span>')
         .join('<span class="bangumi-stat-sep" aria-hidden="true">·</span>');
@@ -744,12 +723,12 @@ import Floral from '../components/Floral.astro';
     function updateResultsMeta(total: number) {
       const keyword = searchInput.value.trim();
       const reviewedPart = state.onlyReviewed ? ' · 仅短评' : '';
-      const base = MEDIA_LABEL[state.mediaType] + ' · ' + STATUS_LABEL[state.status] + reviewedPart + ' · ' + total + ' 项';
-      metaEl.textContent = keyword ? base + ' · 关键词「' + keyword + '」' : base;
-      // 同步给 h2 标题：卡片是 h3，需要有 h2 兜住层级，筛选变化时也跟着播报。
+      metaEl.textContent = keyword ? '「' + keyword + '」 · ' + total : '';
+      // 同步给读屏专用的 h2 标题，维持 h1 -> h2 -> h3 层级。
       const heading = document.getElementById('bangumi-results-heading');
-      if (heading && heading.textContent !== metaEl.textContent) {
-        heading.textContent = metaEl.textContent;
+      const a11yText = MEDIA_LABEL[state.mediaType] + ' · ' + STATUS_LABEL[state.status] + reviewedPart + ' · ' + total + ' 项';
+      if (heading && heading.textContent !== a11yText) {
+        heading.textContent = a11yText;
       }
     }
 
@@ -821,9 +800,7 @@ import Floral from '../components/Floral.astro';
       const hasPersonalRate = Number.isFinite(personalRate) && personalRate > 0;
       const hasBgmScore = Number.isFinite(bgmScore) && bgmScore > 0;
 
-      const rateHtml = hasPersonalRate
-        ? renderStars(personalRate)
-        : '<span class="bangumi-unrated-note">尚未个人评分</span>';
+      const rateHtml = hasPersonalRate ? renderStars(personalRate) : '';
       const bgmHtml = hasBgmScore
         ? '<span class="bangumi-bgm-score' + (hasPersonalRate ? '' : ' is-unrated') + '" title="Bangumi 社区评分">BGM ' + escapeHTML(bgmScore.toFixed(1)) + '</span>'
         : '';
@@ -842,28 +819,25 @@ import Floral from '../components/Floral.astro';
 
       const reviewHtml = comment
         ? '<section class="bangumi-review-box">' +
-          '<div class="bangumi-detail-section-label">PERSONAL NOTE · 个人短评</div>' +
+          '<div class="bangumi-detail-section-label">短评</div>' +
           '<p>' + escapeHTML(comment) + '</p>' +
           '</section>'
         : '';
 
       const summaryHtml = fullSummary
         ? '<section class="bangumi-summary-box">' +
-          '<div class="bangumi-detail-section-label">SYNOPSIS · 作品简介</div>' +
+          '<div class="bangumi-detail-section-label">简介</div>' +
           '<p>' + escapeHTML(fullSummary) + '</p>' +
           '</section>'
-        : '<section class="bangumi-summary-box is-empty">' +
-          '<div class="bangumi-detail-section-label">SYNOPSIS · 作品简介</div>' +
-          '<p>暂无作品简介</p>' +
-          '</section>';
+        : '';
 
       const hasPrev = currentIndex > 0;
       const hasNext = currentIndex >= 0 && currentIndex < totalCount - 1;
       const navHtml = totalCount > 0 && currentIndex >= 0
         ? '<div class="bangumi-modal-nav">' +
-          '<button type="button" class="bangumi-modal-step" data-modal-step="-1"' + (hasPrev ? '' : ' disabled') + '>← 上一条</button>' +
+          '<button type="button" class="bangumi-modal-step" data-modal-step="-1" aria-label="上一条"' + (hasPrev ? '' : ' disabled') + '>←</button>' +
           '<span class="bangumi-modal-counter">' + (currentIndex + 1) + ' / ' + totalCount + '</span>' +
-          '<button type="button" class="bangumi-modal-step" data-modal-step="1"' + (hasNext ? '' : ' disabled') + '>下一条 →</button>' +
+          '<button type="button" class="bangumi-modal-step" data-modal-step="1" aria-label="下一条"' + (hasNext ? '' : ' disabled') + '>→</button>' +
           '</div>'
         : '<div></div>';
 
@@ -875,9 +849,9 @@ import Floral from '../components/Floral.astro';
           (originalTitle ? '<p class="bangumi-modal-orig-title">' + originalTitle + '</p>' : '') +
           '<div class="bangumi-modal-meta">' +
           '<span class="bangumi-modal-status-pill">' + statusPill + '</span>' +
-          (updated ? '<span class="bangumi-modal-date">标记于 ' + updated + '</span>' : '') +
+          (updated ? '<span class="bangumi-modal-date">' + updated + '</span>' : '') +
           '</div>' +
-          '<div class="bangumi-modal-scores">' + rateHtml + bgmHtml + '</div>' +
+          ((rateHtml || bgmHtml) ? '<div class="bangumi-modal-scores">' + rateHtml + bgmHtml + '</div>' : '') +
           tagsHtml +
           '</div>' +
           '</div>' +
@@ -885,8 +859,7 @@ import Floral from '../components/Floral.astro';
           summaryHtml,
         footerHtml: navHtml +
           '<a href="https://bgm.tv/subject/' + id + '" target="_blank" rel="noopener noreferrer" class="bangumi-link">' +
-          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>' +
-          '<span>前往 Bangumi 条目 ↗</span>' +
+          '<span>Bangumi ↗</span>' +
           '</a>',
       };
     }
@@ -918,7 +891,7 @@ import Floral from '../components/Floral.astro';
       }
 
       if (modalEyebrow) {
-        modalEyebrow.textContent = (MEDIA_LABEL[state.mediaType] || 'REVIEW') + ' · ' + (STATUS_LABEL[state.status] || 'DETAIL');
+        modalEyebrow.textContent = MEDIA_LABEL[state.mediaType] || '';
       }
       modal.dataset.media = state.mediaType;
       const { bodyHtml, footerHtml } = renderDetailModalContent(item, index, total);

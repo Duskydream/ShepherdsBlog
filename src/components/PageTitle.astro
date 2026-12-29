@@ -10,9 +10,9 @@ const isEssay = entry.id.startsWith("blog/") || entry.id.startsWith("log/");
 const { date, tags, author, categories } = entry.data;
 
 const sectionNavMap: Record<string, { label: string; href: string }> = {
-  blog: { label: "Essay · 散文随笔", href: "/article/" },
-  "coding-notes": { label: "Notes · 月累笔记", href: "/notes/" },
-  log: { label: "Log · 日常记录", href: "/log/" },
+  blog: { label: "散文", href: "/article/" },
+  "coding-notes": { label: "笔记", href: "/notes/" },
+  log: { label: "日常", href: "/log/" },
 };
 const sectionPrefix = entry.id.split("/")[0];
 const sectionNav = sectionNavMap[sectionPrefix];
@@ -64,12 +64,7 @@ function estimateReadingTime(body: string | undefined): number | null {
 
 const readingTime = estimateReadingTime(entry.body);
 
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-const formattedDate = date ? dateFormatter.format(new Date(date)) : null;
+const formattedDate = date ? new Date(date).toISOString().slice(0, 10) : null;
 ---
 
 {
@@ -94,17 +89,17 @@ const formattedDate = date ? dateFormatter.format(new Date(date)) : null;
         (formattedDate || readingTime || author || (tags && tags.length > 0) ||
           (categories && categories.length > 0)) && (
           <p class="page-meta">
-            {formattedDate && <span class="page-meta-item">记录于：{formattedDate}</span>}
-            {author && <span class="page-meta-item">作者：{author}</span>}
-            {readingTime && <span class="page-meta-item">预计阅读：约 {readingTime} 分钟</span>}
+            {formattedDate && <span class="page-meta-item">{formattedDate}</span>}
+            {author && <span class="page-meta-item">{author}</span>}
+            {readingTime && <span class="page-meta-item">{readingTime} min</span>}
             {
               categories && categories.length > 0 && (
-                <span class="page-meta-item">分类：{categories.join("、")}</span>
+                <span class="page-meta-item">{categories.join(" · ")}</span>
               )
             }
             {tags && tags.length > 0 && (
-              <span class="page-meta-item">
-                标签：{tags.map((tag, index) => <>{index > 0 && "、"}<a href={getTagHref(tag)}>{tag}</a></>)}
+              <span class="page-meta-item page-meta-tags">
+                {tags.map((tag) => <a href={getTagHref(tag)}>#{tag}</a>)}
               </span>
             )}
           </p>
@@ -166,6 +161,12 @@ const formattedDate = date ? dateFormatter.format(new Date(date)) : null;
       display: inline-flex;
       align-items: center;
       flex-wrap: wrap;
+    }
+    .page-meta-tags {
+      gap: 0.45rem;
+    }
+    .page-meta-tags a {
+      text-decoration: none;
     }
     .page-meta a {
       color: inherit;

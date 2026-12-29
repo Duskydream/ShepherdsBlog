@@ -8,6 +8,8 @@ import Floral from "./Floral.astro";
 // scripts/build-images.mjs 的本地 WebP 变体。清单里没有时退回原始远程 URL。
 const BANNER_URL = "https://pic1.imgdb.cn/i/034HC8xfJdk5i0JelBlVVz.jpg";
 const banner = imageManifest[BANNER_URL];
+const WECHAT_QR_URL = "https://pic1.imgdb.cn/i/034IJ9x5hhAP5kGdKSrV7l.jpg";
+const wechatQr = imageManifest[WECHAT_QR_URL];
 
 // 运行天数在构建期算会让每次构建的 HTML 都不同（不可复现），所以只把
 // 上线日期写进 HTML，具体天数由页脚末尾的一小段脚本在浏览器里即时计算。
@@ -75,6 +77,25 @@ if (commitTotal === 0) commitTotal = 625;
           >
             复制订阅地址
           </button>
+        </div>
+
+        <div class="site-footer-wechat">
+          <div class="site-footer-wechat-qr">
+            <img
+              src={wechatQr?.src ?? WECHAT_QR_URL}
+              srcset={wechatQr?.srcset}
+              sizes={wechatQr ? "112px" : undefined}
+              alt="微信公众号二维码"
+              width="112"
+              height="112"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <span class="site-footer-wechat-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.691 2.188C3.891 2.188 0 5.478 0 9.53c0 2.212 1.17 4.203 3.002 5.552L2.08 18.07c-.114.338.163.666.502.589l3.524-.803c.828.232 1.697.358 2.585.358.261 0 .52-.012.777-.034-.23-.654-.36-1.353-.36-2.079 0-3.799 3.824-6.88 8.541-6.88.423 0 .838.026 1.246.074C18.067 5.093 13.805 2.188 8.691 2.188zm-2.39 4.39a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm4.782 0a1.094 1.094 0 1 1 0 2.188 1.094 1.094 0 0 1 0-2.188zm6.544 3.723c-4.04 0-7.315 2.766-7.315 6.178 0 1.865.986 3.542 2.529 4.679l-.776 2.521c-.097.285.138.562.423.497l2.97-.677c.697.195 1.43.302 2.179.302 4.04 0 7.315-2.766 7.315-6.178 0-3.412-3.275-6.178-7.325-6.178zm-2.133 3.693a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844zm4.265 0a.922.922 0 1 1 0 1.844.922.922 0 0 1 0-1.844z"/></svg>
+            <span>微信公众号</span>
+          </span>
         </div>
       </div>
 
@@ -492,6 +513,50 @@ if (commitTotal === 0) commitTotal = 625;
     border-radius: 50%;
     background: var(--hananiwa-status-ok);
     box-shadow: 0 0 6px color-mix(in srgb, var(--hananiwa-status-ok) 65%, transparent);
+  }
+
+  .site-footer-wechat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.55rem;
+    max-width: 100%;
+  }
+
+  .site-footer-wechat-qr {
+    width: 112px;
+    height: 112px;
+    padding: 0.35rem;
+    border-radius: 0.65rem;
+    background: #fff;
+    border: 1px solid var(--sl-color-gray-5);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .site-footer-wechat-qr img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 0.35rem;
+  }
+
+  .site-footer-wechat-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+    letter-spacing: 0.03em;
+  }
+
+  .site-footer-wechat-title svg {
+    color: #07c160;
+    flex-shrink: 0;
   }
 
   @media (max-width: 980px) {

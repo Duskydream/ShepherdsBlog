@@ -3,9 +3,6 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import Floral from "../components/Floral.astro";
 import LilyOrnament from "../components/LilyOrnament.astro";
 import {
-  countPostChars,
-  estimateReadingMinutes,
-  formatCharCount,
   formatIsoDate,
   getPostHref,
   getSortedPosts,
@@ -14,26 +11,20 @@ import {
 import { excerptOf } from "../utils/excerpt";
 
 const posts = await getSortedPosts("blog");
-const description = "散文、随想与翻译习作——把想说的话慢慢写成文章。";
+const description = "散文、随想与翻译习作。";
 
 const folios = posts.map((post, index) => {
-  const chars = countPostChars(post.body);
-  const minutes = estimateReadingMinutes(chars);
   const desc = post.data.description?.trim() ?? "";
   const bodyExcerpt = excerptOf(post.body, 115);
   const showBodyExcerpt = Boolean(bodyExcerpt && bodyExcerpt !== desc);
   const volume = String(posts.length - index).padStart(2, "0");
   return {
     post,
-    chars,
-    minutes,
     desc,
     bodyExcerpt: showBodyExcerpt ? bodyExcerpt : "",
     volume,
   };
 });
-
-const totalChars = folios.reduce((sum, item) => sum + item.chars, 0);
 ---
 
 <StarlightPage
@@ -51,25 +42,14 @@ const totalChars = folios.reduce((sum, item) => sum + item.chars, 0);
         <LilyOrnament id="essay-hero-lily" />
       </div>
       <div class="essay-hero-inner">
-        <div class="essay-eyebrow">
-          <Floral variant="bloom" size="0.72rem" class="essay-eyebrow-floral" />
-          <span class="essay-eyebrow-text">ESSAY · LITERARY FOLIO</span>
-        </div>
         <h1>散文</h1>
-        <p class="essay-hero-desc">{description}</p>
-        <div class="essay-colophon">
-          <span class="essay-colophon-item">藏卷 {posts.length} 篇</span>
-          <span class="essay-colophon-sep" aria-hidden="true">✦</span>
-          <span class="essay-colophon-item">累计约 {formatCharCount(totalChars)}</span>
-          <span class="essay-colophon-sep" aria-hidden="true">✦</span>
-          <span class="essay-colophon-item">花庭文集</span>
-        </div>
+        <span class="essay-colophon-item">{posts.length} 篇</span>
       </div>
     </header>
 
     <div class="essay-shelf">
       {
-        folios.map(({ post, chars, minutes, desc, bodyExcerpt, volume }) => (
+        folios.map(({ post, desc, bodyExcerpt, volume }) => (
           <article class="essay-folio hananiwa-surface">
             <div class="essay-spine" aria-hidden="true">
               <Floral variant="bloom" size="0.72rem" class="essay-spine-floral" />
@@ -81,14 +61,10 @@ const totalChars = folios.reduce((sum, item) => sum + item.chars, 0);
               <div class="essay-ribbon" aria-hidden="true" />
               <div class="essay-running-head">
                 <div class="essay-running-left">
-                  <span class="essay-folio-num">FOLIO {volume}</span>
                   {post.data.date && (
                     <time datetime={formatIsoDate(post.data.date)}>{formatIsoDate(post.data.date)}</time>
                   )}
                 </div>
-                <span class="essay-reading-stats">
-                  {formatCharCount(chars)} · 约 {minutes} 分钟阅读
-                </span>
               </div>
 
               <h2 class="essay-title">
@@ -98,7 +74,7 @@ const totalChars = folios.reduce((sum, item) => sum + item.chars, 0);
               {post.data.author && (
                 <div class="essay-author">
                   <Floral variant="bud" size="0.76em" class="essay-author-floral" />
-                  <span>著 / 译 · {post.data.author}</span>
+                  <span>{post.data.author}</span>
                 </div>
               )}
 
@@ -117,9 +93,6 @@ const totalChars = folios.reduce((sum, item) => sum + item.chars, 0);
                     </a>
                   ))}
                 </div>
-                <span class="essay-open-cue" aria-hidden="true">
-                  翻阅此卷 →
-                </span>
               </footer>
             </div>
           </article>
