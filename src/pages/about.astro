@@ -604,11 +604,11 @@ const SPARK =
     height: auto;
     display: block;
     overflow: visible;
-    opacity: 0.72;
+    opacity: 0.84;
   }
 
   :global([data-theme="dark"]) .deep-sea-orchid-svg {
-    opacity: 0.56;
+    opacity: 0.68;
   }
 
   .deep-sea-orchid-svg .art-draw {
@@ -658,8 +658,12 @@ const SPARK =
     }
 
     .deep-sea-orchid-svg {
-      width: min(100%, 16rem);
-      opacity: 0.36;
+      width: min(100%, 17.5rem);
+      opacity: 0.52;
+    }
+
+    :global([data-theme="dark"]) .deep-sea-orchid-svg {
+      opacity: 0.44;
     }
   }
 
@@ -685,6 +689,12 @@ const SPARK =
     .about-prose {
       font-size: 0.95rem;
       line-height: 1.75;
+    }
+
+    .about-prose blockquote {
+      padding: 0.8rem 0.95rem;
+      font-size: 0.94rem;
+      letter-spacing: 0.02em;
     }
   }
 </style>

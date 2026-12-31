@@ -393,6 +393,9 @@ if (sortedDates.length > 0) {
 
       wallEl.replaceChildren(wallFrag);
       wallEl.dataset.rendered = "true";
+      if (wallEl.scrollWidth > wallEl.clientWidth) {
+        wallEl.scrollLeft = wallEl.scrollWidth;
+      }
     }
 
     function renderCommitArchive(archiveEl: HTMLElement) {
@@ -466,6 +469,9 @@ if (sortedDates.length > 0) {
 
       archiveEl.replaceChildren(fragment);
       archiveEl.dataset.rendered = "true";
+      archiveEl.querySelectorAll<HTMLElement>(".home-commit-wall").forEach((w) => {
+        if (w.scrollWidth > w.clientWidth) w.scrollLeft = w.scrollWidth;
+      });
     }
 
     function initCommitMosaicToggle() {
@@ -512,10 +518,10 @@ if (sortedDates.length > 0) {
     .home-dashboard {
       max-width: min(82rem, 100%);
       margin: 0 auto;
-      padding: 0.35rem 0.75rem 3.5rem;
+      padding: 0.35rem 0 3.5rem;
       display: flex;
       flex-direction: column;
-      gap: 2rem;
+      gap: 1.75rem;
       width: 100%;
       box-sizing: border-box;
       font-size: 1.1rem;
@@ -557,7 +563,7 @@ if (sortedDates.length > 0) {
     .home-hero-lily--tl {
       position: absolute;
       left: -16px;
-      top: 345px;
+      top: 230px;
       width: min(40%, 320px);
       transform: scaleX(-1);
       opacity: 0.42;
@@ -566,12 +572,12 @@ if (sortedDates.length > 0) {
     .home-hero-content {
       position: relative;
       z-index: 2;
-      padding: 2.5rem 2.5rem 2.5rem;
+      padding: 1.65rem 2.25rem 1.65rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 1.6rem;
+      gap: 1.25rem;
     }
 
     /* 岁星庭院风核心天体排版 */
@@ -896,10 +902,10 @@ if (sortedDates.length > 0) {
       transform: translateY(-1px);
     }
 
-    /* 3. 中部双栏卡片 (Commit Wall & Tags) */
+    /* 3. 中部卡片：COMMITS 通栏完整铺开一年 53 周，标签紧随其下 */
     .home-grid-two {
       display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      grid-template-columns: 1fr;
       gap: 1.5rem;
       align-items: start;
     }
@@ -1020,13 +1026,14 @@ if (sortedDates.length > 0) {
     .home-commit-wall,
     .home-commit-archive :global(.home-commit-wall) {
       display: grid;
-      grid-template-rows: repeat(7, 10px);
+      grid-template-rows: repeat(7, 13px);
       grid-auto-flow: column;
-      grid-auto-columns: 10px;
-      gap: 3px;
-      min-height: 94px;
+      grid-auto-columns: 13px;
+      gap: 4px;
+      min-height: 118px;
       overflow-x: auto;
       padding-bottom: 0.35rem;
+      justify-content: safe center;
     }
 
     .home-commit-wall::-webkit-scrollbar,
@@ -1042,9 +1049,9 @@ if (sortedDates.length > 0) {
 
     .home-commit-recent :global(.home-commit-cell),
     .home-commit-archive :global(.home-commit-cell) {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 2.5px;
       background: var(--sl-color-gray-6);
     }
 
@@ -1177,40 +1184,43 @@ if (sortedDates.length > 0) {
       }
 
       .home-hero-content {
-        padding: 2rem 1rem 1.85rem;
-        gap: 1.35rem;
+        padding: 1.55rem 0.25rem 1.2rem;
+        gap: 1.1rem;
         width: 100%;
         max-width: 100%;
         box-sizing: border-box;
       }
 
       .home-hero-centerpiece {
-        gap: 0.6rem;
-        padding: 0.4rem 0 0.2rem;
+        gap: 0.45rem;
+        padding: 0.15rem 0 0.05rem;
         width: 100%;
         max-width: 100%;
         box-sizing: border-box;
       }
 
       .home-dashboard .home-hero-motto-text {
-        font-size: 0.9rem;
-        line-height: 1.7;
-        letter-spacing: 0.05em;
-        padding: 0 0.75rem;
+        font-size: 0.84rem;
+        line-height: 1.65;
+        letter-spacing: 0.02em;
+        padding: 0 0.5rem;
         word-break: break-word;
-        max-width: 22rem;
+        max-width: 24rem;
         margin: 0 auto;
         text-align: center !important;
+        text-wrap: balance;
         color: var(--sl-color-gray-2);
       }
 
       .home-hero-profile-bar {
-        flex-direction: column;
+        flex-direction: row;
         align-items: center;
+        justify-content: space-between;
         border-radius: var(--hananiwa-radius-md, 0.9rem);
-        padding: 1.1rem 1rem;
-        gap: 0.95rem;
-        width: 100%;
+        padding: 0.72rem 0.9rem;
+        gap: 0.65rem;
+        width: calc(100% - 1.2rem);
+        margin-inline: 0.6rem;
         box-sizing: border-box;
         background: color-mix(in srgb, var(--sl-color-accent) 4%, var(--sl-color-bg));
         border: 1px solid color-mix(in srgb, var(--sl-color-accent) 18%, transparent);
@@ -1218,9 +1228,23 @@ if (sortedDates.length > 0) {
       }
 
       .home-hero-profile-left {
-        width: 100%;
-        justify-content: center;
-        gap: 0.75rem;
+        width: auto;
+        justify-content: flex-start;
+        gap: 0.65rem;
+        min-width: 0;
+      }
+
+      .home-hero-avatar {
+        width: 2.65rem;
+        height: 2.65rem;
+        flex-shrink: 0;
+      }
+
+      .home-hero-about-link {
+        padding: 0.45rem 0.55rem;
+        min-height: 2.25rem;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .home-card {
@@ -1291,6 +1315,48 @@ if (sortedDates.length > 0) {
 
       .home-fragment-date {
         font-size: 0.76rem;
+      }
+
+      .home-fragments-more {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.55rem;
+      }
+
+      .home-fragments-more-btn {
+        justify-content: center;
+        min-height: 2.4rem;
+        padding: 0.45rem 0.75rem;
+      }
+
+      .home-commit-toggle {
+        min-height: 2.25rem;
+        padding: 0.35rem 0.85rem;
+      }
+
+      .home-commit-range,
+      .home-card-head-link {
+        font-size: 0.75rem;
+      }
+
+      .home-commit-wall,
+      .home-commit-archive :global(.home-commit-wall) {
+        grid-template-rows: repeat(7, 10px);
+        grid-auto-columns: 10px;
+        gap: 3px;
+        min-height: 94px;
+        justify-content: flex-start;
+      }
+
+      .home-commit-recent :global(.home-commit-cell),
+      .home-commit-archive :global(.home-commit-cell) {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+
+      .home-tag {
+        min-height: 2rem;
       }
     }
   </style>

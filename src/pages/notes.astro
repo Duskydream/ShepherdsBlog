@@ -453,7 +453,7 @@ const entries = posts.map((post, index) => {
 
     .note-outline-idx {
       font-family: var(--sl-font-mono);
-      font-size: 0.66rem;
+      font-size: 0.72rem;
       color: var(--sl-color-accent-high);
     }
 
@@ -477,13 +477,16 @@ const entries = posts.map((post, index) => {
     .note-tag {
       position: relative;
       z-index: 2;
-      padding: 0.12rem 0.52rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.9rem;
+      padding: 0.22rem 0.6rem;
       border-radius: 999px;
       border: 1px solid var(--sl-color-gray-6);
       background: color-mix(in srgb, var(--sl-color-bg) 94%, var(--sl-color-accent) 6%);
       color: var(--sl-color-gray-2);
       font-family: var(--sl-font-mono);
-      font-size: 0.69rem;
+      font-size: 0.75rem;
       text-decoration: none;
       transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
     }

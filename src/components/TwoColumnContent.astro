@@ -1,10 +1,14 @@
 ---
+const toc = Astro.locals.starlightRoute.toc;
+const hasRealToc = Boolean(
+  toc?.items?.some((item) => item.slug !== "_top" || (item.children?.length ?? 0) > 0)
+);
 ---
 
 <div class="two-column-layout">
   <div class="main-pane"><slot /></div>
   {
-    Astro.locals.starlightRoute.toc && (
+    hasRealToc && (
       <aside
         class="right-sidebar-container print:hidden"
         transition:name="site-toc"
@@ -81,7 +85,7 @@
     .right-sidebar-container {
       display: block;
       flex-shrink: 0;
-      width: 14.5rem;
+      width: 16.5rem;
       position: relative;
     }
 

@@ -96,25 +96,27 @@ if (showComments) {
 
 			{(newerPost || olderPost) && (
 				<div class="article-continue-siblings">
-					{newerPost ? (
-						<a href={getPostHref(newerPost)} class="article-continue-link is-prev">
+					{newerPost && (
+						<a
+							href={getPostHref(newerPost)}
+							class:list={['article-continue-link is-prev', { 'is-single': !olderPost }]}
+						>
 							<span class="continue-kicker">
 								← 上一篇{newerPost.data.date ? ` · ${formatIsoDate(newerPost.data.date)}` : ''}
 							</span>
 							<span class="continue-title">{newerPost.data.title}</span>
 						</a>
-					) : (
-						<div class="article-continue-placeholder" aria-hidden="true" />
 					)}
-					{olderPost ? (
-						<a href={getPostHref(olderPost)} class="article-continue-link is-next">
+					{olderPost && (
+						<a
+							href={getPostHref(olderPost)}
+							class:list={['article-continue-link is-next', { 'is-single': !newerPost }]}
+						>
 							<span class="continue-kicker">
 								{olderPost.data.date ? `${formatIsoDate(olderPost.data.date)} · ` : ''}下一篇 →
 							</span>
 							<span class="continue-title">{olderPost.data.title}</span>
 						</a>
-					) : (
-						<div class="article-continue-placeholder" aria-hidden="true" />
 					)}
 				</div>
 			)}
@@ -354,6 +356,11 @@ if (showComments) {
 
 		.article-continue-link.is-next {
 			text-align: right;
+		}
+
+		.article-continue-link.is-single {
+			grid-column: 1 / -1;
+			text-align: left;
 		}
 
 		.article-continue-link:hover {

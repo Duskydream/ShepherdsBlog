@@ -823,12 +823,45 @@ html, body {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* 移动端表格保留列宽、横向平滑滚动，避免短列与公式被压成单字竖条 */
+  /* 移动端代码块复制按钮缩小并留出右侧避让，避免常驻遮挡代码 */
+  body .expressive-code .frame pre > code {
+    padding-inline-end: 2.85rem;
+  }
+
+  body .expressive-code .frame .copy {
+    opacity: 0.58;
+    inset-block-start: 0.45rem;
+    inset-inline-end: 0.45rem;
+  }
+
+  body .expressive-code .frame .copy button {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+
+  body .expressive-code .frame .copy:focus-within,
+  body .expressive-code .frame .copy:active {
+    opacity: 1;
+  }
+
+  /* 移动端标题锚点图标弱化，避免在无 hover 屏幕上抢戏 */
+  body .page[data-page-layout="doc"] .sl-markdown-content .sl-anchor-link {
+    opacity: 0.28;
+  }
+
+  body .page[data-page-layout="doc"] .sl-markdown-content .sl-anchor-link .sl-anchor-icon svg {
+    width: 0.85em;
+    height: 0.85em;
+  }
+
+  /* 移动端表格保留列宽、横向平滑滚动，并增加右侧可滚动微阴影提示 */
   .sl-markdown-content table {
     display: block;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    font-size: 0.9rem;
+    box-shadow: inset -14px 0 12px -12px color-mix(in srgb, var(--sl-color-accent) 42%, transparent);
   }
 
   .sl-markdown-content th,
@@ -836,7 +869,7 @@ html, body {
     white-space: nowrap;
     word-break: normal;
     overflow-wrap: normal;
-    padding: 0.5rem 0.75rem;
+    padding: 0.45rem 0.65rem;
   }
 
   .sl-markdown-content :is(th, td) code {
@@ -890,6 +923,14 @@ html, body {
     margin-top: 0.25rem;
     margin-bottom: 0.5rem;
     padding-bottom: 0;
+  }
+
+  .page-meta-tags a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.85rem;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.78rem;
   }
 
   .page-title-wrapper h1 {

@@ -94,7 +94,8 @@ const navLinks = [
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      padding: 0.32rem 0.65rem;
+      min-height: 2rem;
+      padding: 0.36rem 0.7rem;
       border: 1px solid var(--sl-color-gray-5);
       border-radius: 999px;
       background: var(--sl-color-gray-6);
@@ -103,6 +104,26 @@ const navLinks = [
       cursor: pointer;
       transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
       line-height: 1;
+    }
+
+    @media (max-width: 49.999rem) {
+      .catalog-toggle-btn {
+        min-height: 2.35rem;
+        padding: 0.45rem 0.8rem;
+      }
+
+      :global(starlight-rapide-theme-select button),
+      :global(site-search button[data-open-modal]) {
+        min-width: 2.35rem;
+        min-height: 2.35rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .right-group {
+        gap: 0.35rem;
+      }
     }
 
     .catalog-toggle-btn:hover {

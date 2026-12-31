@@ -139,6 +139,9 @@ const pageLayout =
       .page[data-page-layout^="splash"] :global(.content-panel) {
         padding: 0.85rem 0.85rem 3rem;
       }
+      .page[data-page-layout="splash-wide"] :global(.content-panel) {
+        padding: 0.65rem 0.6rem 3rem;
+      }
     }
 
     /* splash 页无 PageTitle 时 Starlight 仍渲染空的首个 .content-panel，折叠它以消除顶部留白 */
@@ -376,10 +379,10 @@ const pageLayout =
 
     @media (max-width: 49.999rem) {
       .back-to-top-btn {
-        right: 0.95rem;
-        bottom: 1.15rem;
-        width: 2.3rem;
-        height: 2.3rem;
+        right: 0.85rem;
+        bottom: max(0.85rem, env(safe-area-inset-bottom));
+        width: 2.4rem;
+        height: 2.4rem;
       }
     }
 

@@ -240,7 +240,7 @@ const folios = posts.map((post, index) => {
 
     .essay-spine-vol {
       font-family: var(--sl-font-mono);
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       font-weight: 600;
       letter-spacing: 0.18em;
       color: var(--sl-color-gray-3);
@@ -395,13 +395,16 @@ const folios = posts.map((post, index) => {
     .essay-tag {
       position: relative;
       z-index: 2;
-      padding: 0.14rem 0.56rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.9rem;
+      padding: 0.22rem 0.62rem;
       border-radius: 999px;
       border: 1px solid var(--sl-color-gray-6);
       background: color-mix(in srgb, var(--sl-color-bg) 94%, var(--sl-color-accent) 6%);
       color: var(--sl-color-gray-2);
       font-family: var(--sl-font-mono);
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       text-decoration: none;
       transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
     }
