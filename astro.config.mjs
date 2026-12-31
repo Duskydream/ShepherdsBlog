@@ -255,7 +255,7 @@ export default defineConfig({
   vite: {
     server: {
       watch: {
-        ignored: ["**/src/content/docs/.obsidian/**"],
+        ignored: ["**/.obsidian/**"],
       },
     },
   },

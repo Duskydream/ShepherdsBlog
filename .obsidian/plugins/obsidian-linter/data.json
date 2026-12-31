@@ -284,8 +284,19 @@
   "displayLintOnFileChangeNotice": false,
   "settingsConvertedToConfigKeyValues": true,
   "additionalFileExtensions": [],
-  "foldersToIgnore": [],
-  "filesToIgnore": [],
+  "foldersToIgnore": [
+    "node_modules",
+    "dist",
+    ".astro",
+    ".image-cache",
+    "edgeone",
+    "functions",
+    "public",
+    "scripts"
+  ],
+  "filesToIgnore": [
+    "README.md"
+  ],
   "linterLocale": "system-default",
   "logLevel": "ERROR",
   "lintCommands": [],

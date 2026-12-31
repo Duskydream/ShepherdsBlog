@@ -2,5 +2,15 @@
   "promptDelete": false,
   "useMarkdownLinks": true,
   "newLinkFormat": "relative",
-  "attachmentFolderPath": "assets"
+  "attachmentFolderPath": "src/content/docs/assets",
+  "userIgnoreFilters": [
+    "node_modules/",
+    "dist/",
+    ".astro/",
+    ".image-cache/",
+    "edgeone/",
+    "functions/",
+    "public/",
+    "scripts/"
+  ]
 }
